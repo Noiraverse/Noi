@@ -12,7 +12,7 @@ fn main()
     print_error("usage: all NOI FOLDER, with full paths and a folder that isn't there yet")
     exit(2)
   let t = Tests(noi=words[0], folder=words[1])
-  make_folder(t.folder)
+  create_folder(t.folder)
   let library = "0e5650df33c674cb04fe211353d49188a62cba2bff73e59e51623e18e7d610e0"
   let address = "github.com/kynthesis/Noi/libraries/sha256.na"
   let added = "use sha256 0.0.5 from " + address + " sha256 " + library
@@ -47,6 +47,9 @@ fn main()
   write_file(damaged + "/noi.txt", read_file(kept + "/noi.txt"))
   noi_says(t, damaged, ["get"], 1, "there is no https://raw.githubusercontent.com/kynthesis/Noi/refs/tags/v1.0.0/no/abc.na")
   same(t, "damaged library", text(exists(damaged + "/abc.na")), "false")
+
+  # Real projects use the same folder.
+  delete_file(kept_folder(t) + "abc-1.0.0-" + hash + ".na")
 
   # From here on, the libraries come from GitHub.
   noi_says(t, a, ["add", address, "0.0.5"], 0, "added sha256 0.0.5")
@@ -85,7 +88,7 @@ fn main()
 
   # Another project can have another Noira. Versions before 0.1.0 were only for Windows.
   let old = project(t, "old")
-  if exists("/bin/mkdir")
+  if exists("/bin/sh")
     noi_says(t, old, ["new", "0.0.103"], 1, "there is no Noira 0.0.103 for ")
   else
     noi_says(t, old, ["new", "0.0.103"], 0, "noi.txt: Noira 0.0.103")
@@ -101,26 +104,13 @@ fn main()
 
 fn project(t: Tests, name: text) -> text
   let folder = t.folder + "/" + name
-  make_folder(folder)
+  create_folder(folder)
   return folder
 
-fn make_folder(folder: text)
-  if exists("/bin/mkdir")
-    run("/bin/mkdir", [folder])
-    return
-  let path: [int] = []
-  for i in 0..length(folder)
-    if folder[i] == 47
-      push(path, 92)
-    else
-      push(path, folder[i])
-  run("cmd", ["/c", "mkdir", from_bytes(path)])
-
 fn kept_folder(t: Tests) -> text
-  let end = length(t.noi)
-  while t.noi[end - 1] != 47 and t.noi[end - 1] != 92
-    end -= 1
-  return slice(t.noi, 0, end) + "noi-files/"
+  if exists("/bin/sh")
+    return environment("HOME") + "/.noi/"
+  return environment("LOCALAPPDATA") + "/noi/"
 
 # Runs Noi in a folder. What it prints has to have `part` in it.
 fn noi_says(t: Tests, folder: text, words: [text], code: int, part: text)

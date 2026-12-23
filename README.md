@@ -32,15 +32,15 @@ When someone else copies the project, `noi build main.na` reads `noi.txt` and ge
 
 ## Install
 
-There is no download yet, so you build Noi with Noira. Get [Noira 0.1.0](https://github.com/kynthesis/Noira/releases/tag/compiler-v0.1.0), clone this repository and run this in it:
+There is no download yet, so you build Noi with Noira. Get [Noira 0.1.24](https://github.com/kynthesis/Noira/releases/tag/compiler-v0.1.24), clone this repository and run this in it:
 
 ```
 noira build source/noi.na --out noi.exe
 ```
 
-On Linux and Macs, leave out `.exe`. Put the program into a folder of its own that you can write to, and add that folder to your `PATH`. Noi keeps its downloads next to itself in `noi-files`, once for all projects.
+On Linux and Macs, leave out `.exe`. Put the program into a folder on your `PATH`. Noi keeps its downloads once for all projects, in `%LOCALAPPDATA%\noi` on Windows and in `~/.noi` on Linux and Macs.
 
-Noi downloads with `curl`, which Windows and macOS already have. It looks for it in `C:\Windows\System32`, or in `/usr/bin` on Linux and Macs.
+Noi downloads with `curl`, which Windows and macOS already have. It looks for it in Windows' `System32` folder, or in `/usr/bin` on Linux and Macs.
 
 ## Commands
 
@@ -56,9 +56,9 @@ Run them in the folder that has `noi.txt`. To remove a library, delete its line 
 ## The project file
 
 ```
-noira 0.1.0
-  windows 6c1116b9436083e7640bfd8ba0da2e21dedb1bfec3b9b15ee6b3dc6fba8428bc
-  linux e631ba29f2be0fc9ccade10d6b82d5a0e8d66b772773065087d8acc7a70575a2
+noira 0.1.24
+  windows 0c4a935241c2b60ca4a776f8c4affdada2a4e30b36f92d6e581e6a84d329c878
+  linux c65cdebb3ea9be47ebaf680762c7e8d3d137a335e06f08fa555523ee038e836d
 use sha256 0.0.5 from github.com/kynthesis/Noi/libraries/sha256.na sha256 0e5650df33c674cb04fe211353d49188a62cba2bff73e59e51623e18e7d610e0
 ```
 
