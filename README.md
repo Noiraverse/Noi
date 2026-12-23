@@ -22,7 +22,7 @@ Noi is only for Windows on Intel and AMD processors for now. Linux and Macs are 
 
 Run the same line again to get a newer Noi. To remove it, delete that file and the folder with its downloads, `%LOCALAPPDATA%\noi`. Noi keeps each download there once for all projects.
 
-To build Noi yourself, get [Noira 0.1.53](https://github.com/Noiraverse/Noira/releases/tag/compiler-v0.1.53), clone this repository and run `noira build main.na --out noi.exe` in it.
+To build Noi yourself, get [Noira 0.1.76](https://github.com/Noiraverse/Noira/releases/tag/compiler-v0.1.76), clone this repository and run `noira build main.na --out noi.exe` in it.
 
 Noi downloads with `curl`, which Windows already has. It looks for it in Windows' `System32` folder.
 
@@ -37,7 +37,7 @@ noi run
 `noi new app notes` makes a folder `notes` with a small app, and gets the newest Noira. `noi run` builds the app into the folder `build` and starts it, as `cargo run` does:
 
 ```
-Running the app (Noira 0.1.53)
+Running the app (Noira 0.1.76)
 Hello!
 ```
 
@@ -80,8 +80,11 @@ Games can use libraries too, if those are made for games. Add one with `noi add`
 | `noi add noira [VERSION]` | Changes the project's Noira |
 | `noi get` | Gets everything in `noi.txt` that isn't here yet |
 | `noi run [FILE] [WORDS]` | Builds the app and starts it. It gets the words, and Noi ends with its exit code |
-| `noi check [FILE]` | Looks for mistakes |
+| `noi check [FILE]` | Looks for mistakes, and runs the tests of an app or a library |
 | `noi build [FILE]` | Builds the app into `build/`. It takes the options of `noira build`, such as `--for linux` |
+| `noi fix [FILE]` | Rewrites your program for a newer Noira. After `noi add noira`, `noi check` says when you need it |
+| `noi guide` | Prints the whole language on one page, for AI agents above all |
+| `noi outline [FILE] [NAME]` | Shows the files of a program, what is in one, or who uses a function |
 
 Run them in the folder that has `noi.txt`. Without a file they take `main.na`. To remove a library, delete its line in `noi.txt` and its file.
 
@@ -92,11 +95,10 @@ Noi never asks a question, so scripts and AI agents can use every command. It ex
 ## The project file
 
 ```
-noira 0.1.53
-  windows 29deab403f94fe881771144a2eb1b1686ee761fcd2b9acad34d3929ab09bc6f0
-  linux e7d99ec82350d120b99c055af194583254b2c0273c4a84b88e72b4d7a7521de5
+noira 0.1.76
+  windows 043839339c83543171c1fb5e48b95afb533eb3dfabbfe9838eb1eeb20f0a7270
 kind app
-use sha256 0.0.17 from github.com/Noiraverse/Noi/libraries/sha256.na sha256 5d4300623eb27677feb263709f4b93407937524d91dc002eb4cc27822f0e7687
+use sha256 0.0.18 from github.com/Noiraverse/Noi/libraries/sha256.na sha256 5d4300623eb27677feb263709f4b93407937524d91dc002eb4cc27822f0e7687
 ```
 
 Every version is exact, and nothing updates by itself. The long numbers are SHA-256 fingerprints. Noi writes one for each system that has this Noira. If a download has another fingerprint, Noi says so and doesn't use it.
@@ -163,10 +165,6 @@ noira build tests/all.na --out all.exe
 ```
 
 Then run `all.exe` with the full path of `noi.exe` and of a new folder. The tests need the internet. GitHub runs them on Windows for every change.
-
-## What's next
-
-`noi check` will also run the tests of your project.
 
 ## Sponsor
 

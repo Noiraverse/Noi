@@ -1,15 +1,13 @@
 noira 2
-# Tests the libraries in `libraries`: prints what is wrong and ends with 1, or prints "ok". It is here because Noira looks
-# for `libraries` next to a program's first file.
+# Tests the libraries in `libraries`, with `noi check` or `noira test libraries_test.na`. It is here because Noira looks for
+# `libraries` next to a program's first file.
 use bench
 use sha256
 
-fn main()
-  test_bench()
+fn test_sha256()
   # From https://csrc.nist.gov/projects/cryptographic-standards-and-guidelines/example-values
-  same("hash of abc", sha256.of("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
-  same("hash of nothing", sha256.of(""), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
-  print("ok")
+  expect(sha256.of("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+  expect(sha256.of("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
 
 fn test_bench()
   let b = bench.of(["a", "b", "c"], 3)
@@ -19,28 +17,23 @@ fn test_bench()
     if b.part == 1
       sleep(3000)
   # The first three are the turn that doesn't count.
-  same("order", order, "abccbaabccba")
+  expect(order == "abccbaabccba")
   for times in b.times
-    same("number of times", text(length(times)), "3")
-  same("a slept part is slower", text(bench.median(b.times[1]) >= 3000 and bench.median(b.times[0]) < 3000), "true")
-  same("ends", text(bench.next(b)), "false")
+    expect(length(times) == 3)
+  expect(bench.median(b.times[1]) >= 3000 and bench.median(b.times[0]) < 3000)
+  expect(not bench.next(b))
 
   let given = [9000, 1000, 5000, 7000, 3000]
-  same("median of 5", text(bench.median(given)), "5000")
-  same("times stay in order", text(given[0]), "9000")
-  same("median of 4", text(bench.median([4, 1, 2, 9])), "3")
-  same("median of 1", text(bench.median([8])), "8")
+  expect(bench.median(given) == 5000)
+  expect(given[0] == 9000)
+  expect(bench.median([4, 1, 2, 9]) == 3)
+  expect(bench.median([8]) == 8)
 
   let table = bench.of(["one", "longer"], 5)
   table.times = [given, [12345, 12345, 12345, 12345, 12345]]
   let lines = "           median          middle half  compared\n"
   lines += "one      5.000 ms    3.000 to 7.000 ms     1.00x\n"
   lines += "longer  12.345 ms  12.345 to 12.345 ms     2.47x"
-  same("table", bench.table(table), lines)
+  expect(bench.table(table) == lines)
   table.times = [[0], [40]]
   print(bench.table(table))
-
-fn same(what: text, got: text, expected: text)
-  if got != expected
-    print("FAILED: " + what + "\nexpected:\n" + expected + "\ngot:\n" + got)
-    exit(1)

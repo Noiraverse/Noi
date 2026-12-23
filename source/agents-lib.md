@@ -8,11 +8,13 @@ This is a library in [Noira](https://github.com/Noiraverse/Noira), a small langu
 
 | Command | What it does |
 |---|---|
-| `noi check` | Looks for mistakes in `main.na` and the library |
+| `noi check` | Looks for mistakes in `main.na` and the library, and runs your tests |
 | `noi run` | Builds `main.na` and starts it |
+| `noi guide` | Prints the whole language on one page |
 | `noi add OTHER` | Adds a library that this one can then use with `use OTHER` |
 
 - Your own files all begin with the same line, `FIRST_LINE`.
 - Run them in the folder with `noi.txt`. None of them asks questions, and they exit with 0 when all went well.
+- A test is a function such as `fn test_hello()`, with `expect(hello("you") == "Hello, you!")` in it. It can be in the library itself.
 - Programs write the library's name in front, as in `NAME.hello()`. Inside of the library, its names have nothing in front.
 - To share a version, push the project to a public GitHub repository and give it a tag such as `v1.0.0`. Others then add it with `noi add github.com/OWNER/REPOSITORY/libraries/NAME.na`. Never change a version after that, because Noi would refuse it. Make a new one.
