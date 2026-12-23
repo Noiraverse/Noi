@@ -30,7 +30,7 @@ fn main()
   let modern = read_file(modern_folder + "/noi.txt")
   same(t, "first line of a new app", slice(read_file(modern_folder + "/main.na"), 0, 8) + slice(read_file(a + "/main.na"), 0, 8), "noira 2\nnoira 1\n")
   # From https://github.com/Noiraverse/Noira/releases/tag/compiler-v0.1.0
-  same(t, "fingerprints of Noira", new, "noira 0.1.0\n  windows 6c1116b9436083e7640bfd8ba0da2e21dedb1bfec3b9b15ee6b3dc6fba8428bc\n  linux e631ba29f2be0fc9ccade10d6b82d5a0e8d66b772773065087d8acc7a70575a2\n  linux-arm 9c0294a006ce0daef3343eb2769513316a50330c5495207537e3972ac11b505d\n  mac 668f3392cd0ae975dd1507d33693053d75ff1ec22524083f8467601614cf19c0\n  mac-intel 7c967c431729cbca668ec6dc6961b64373ddb7bbf20a4fbaa1a52d93642b16de\nkind app\n")
+  same(t, "fingerprints of Noira", new, "noira 0.1.0\n  windows 6c1116b9436083e7640bfd8ba0da2e21dedb1bfec3b9b15ee6b3dc6fba8428bc\n  linux e631ba29f2be0fc9ccade10d6b82d5a0e8d66b772773065087d8acc7a70575a2\n  linux-arm 9c0294a006ce0daef3343eb2769513316a50330c5495207537e3972ac11b505d\n  mac 668f3392cd0ae975dd1507d33693053d75ff1ec22524083f8467601614cf19c0\nkind app\n")
   noi_says(t, a, ["new", "app", "."], 1, "already a noi.txt")
   for wrong in [["new"], ["new", "app"], ["new", "0.1.0"], ["new", "boat", "x"], ["new", "app", "x", "0.1.0", "y"]]
     noi_says(t, a, wrong, 2, "noi new app NAME")
@@ -41,16 +41,16 @@ fn main()
   let bad = project(t, "bad")
   for line in ["use ../x 1.0.0 from github.com/a/b/../x.na sha256 " + library, "use x 1.0.0 from example.com/a/b/x.na sha256 " + library, "use x 1.0.0 from github.com/a/b/y.na sha256 " + library, "use x 1.0.0 from github.com/a/b/x.exe sha256 " + library, "use x 1.0 from github.com/a/b/x.na sha256 " + library, "use x 1.0.0 from github.com/a/b/x.na sha256 abc", "something else", "kind boat"]
     write_file(bad + "/noi.txt", new + line + "\n")
-    noi_says(t, bad, ["get"], 1, "noi.txt:8: ")
+    noi_says(t, bad, ["get"], 1, "noi.txt:7: ")
   write_file(bad + "/noi.txt", "use x 1.0.0\n")
   noi_says(t, bad, ["get"], 1, "noi.txt:1: the first line has to name a Noira")
 
   # What comes out of an archive goes next to the program, so its names are just as strict.
   for files in ["../x.dll from https://a.b/c", "x.dll from http://a.b/c", "LICENSE.txt from https://a.b/c", "x.dll as main.exe from https://a.b/c", "x.dll as from https://a.b/c"]
     write_file(bad + "/noi.txt", new + "library SDL3 3.4.22\n  windows " + library + " " + files + "\n")
-    noi_says(t, bad, ["get"], 1, "noi.txt:9: after the fingerprint come the files")
+    noi_says(t, bad, ["get"], 1, "noi.txt:8: after the fingerprint come the files")
   write_file(bad + "/noi.txt", new + "use x 1.0.0 from github.com/a/b/x/x.na with ../y.na sha256 " + library + "\n")
-  noi_says(t, bad, ["get"], 1, "noi.txt:8: ")
+  noi_says(t, bad, ["get"], 1, "noi.txt:7: ")
 
   # A library that was kept needs no internet: this address doesn't exist.
   let kept = project(t, "kept")
@@ -118,6 +118,19 @@ fn main()
   noi_says(t, b, ["get"], 1, "sha256.na is not the one of sha256 0.0.5")
   noi_says(t, b, ["add", "sha256", "0.0.5"], 1, "has changes that would be lost")
   same(t, "a changed library stays", read_file(b + "/libraries/sha256.na"), "mine")
+
+  # When noi.txt can't be written, nothing is added, so the same command works later.
+  let closed = project(t, "closed")
+  write_file(closed + "/noi.txt", modern)
+  can_write(closed + "/noi.txt", false)
+  noi_says(t, closed, ["add", "sha256", "0.0.5"], 1, "can't write `noi.txt`.")
+  can_write(closed + "/noi.txt", true)
+  noi_says(t, closed, ["add", "sha256", "0.0.5"], 0, "added sha256 0.0.5")
+
+  # Noice names SDL3 for each system in one line.
+  let drawn = project(t, "drawn")
+  write_file(drawn + "/noi.txt", modern)
+  noi_says(t, drawn, ["add", "noice", "0.0.16"], 0, "added SDL3 3.4.22, which it needs")
 
   let moved = project(t, "moved")
   write_file(moved + "/noi.txt", modern + "use sha256 0.0.5 from " + old_address + " sha256 " + library + "\n")
@@ -239,3 +252,15 @@ fn with_windows_ends(whole: text) -> text
       push(out, 13)
     push(out, whole[i])
   return from_bytes(out)
+
+fn can_write(file: text, yes: bool)
+  let program = "/bin/chmod"
+  let words = ["a-w", file]
+  if yes
+    words[0] = "u+w"
+  if exists("C:/Windows/System32/attrib.exe")
+    program = "C:/Windows/System32/attrib.exe"
+    words[0] = "+R"
+    if yes
+      words[0] = "-R"
+  run(program, words)

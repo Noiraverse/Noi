@@ -8,6 +8,36 @@ Noi is written in Noira.
 
 **Status:** early development. Noi makes and runs apps in [Noira](https://github.com/Noiraverse/Noira), with the exact Noira version and the libraries that each one needs. It also makes games for [NoirEngine](https://github.com/Noiraverse/NoirEngine). Outside libraries such as SDL3 only work on Windows, and games for Android need NoirEngine's source. The commands and the project file can still change.
 
+## Install
+
+On Windows, in PowerShell:
+
+```
+curl.exe -fLo "$env:LOCALAPPDATA\Microsoft\WindowsApps\noi.exe" https://github.com/Noiraverse/Noi/releases/latest/download/noi.exe
+```
+
+You can also download [noi.exe](https://github.com/Noiraverse/Noi/releases/latest/download/noi.exe) and double-click it. It asks before it installs itself.
+
+On Linux with an Intel or AMD processor. For a 64-bit ARM processor, end the web address with `noi-linux-arm`:
+
+```
+sudo curl -fL --create-dirs -o /usr/local/bin/noi https://github.com/Noiraverse/Noi/releases/latest/download/noi && sudo chmod +x /usr/local/bin/noi
+```
+
+On a Mac with an Apple processor:
+
+```
+if [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ]; then sudo curl -fL --create-dirs -o /usr/local/bin/noi https://github.com/Noiraverse/Noi/releases/latest/download/noi-mac && sudo chmod +x /usr/local/bin/noi; else echo "Noi doesn't support Macs with an Intel processor."; fi
+```
+
+Macs with an Intel processor aren't supported. The last version for them is [0.0.13](https://github.com/Noiraverse/Noi/releases/tag/v0.0.13).
+
+Run the same line again to get a newer Noi. To remove it, delete that file and the folder with its downloads, `%LOCALAPPDATA%\noi` on Windows or `~/.noi` on Linux and Macs. Noi keeps each download there once for all projects.
+
+To build Noi yourself, get [Noira 0.1.53](https://github.com/Noiraverse/Noira/releases/tag/compiler-v0.1.53), clone this repository and run `noira build main.na --out noi.exe` in it. On Linux and Macs, leave out `.exe`.
+
+Noi downloads with `curl`, which Windows and macOS already have. It looks for it in Windows' `System32` folder, or in `/usr/bin` on Linux and Macs.
+
 ## What it looks like
 
 ```
@@ -16,7 +46,7 @@ cd notes
 noi run
 ```
 
-`noi new app notes` makes a folder `notes` with a small app, and gets the newest Noira. `noi run` builds the app and starts it:
+`noi new app notes` makes a folder `notes` with a small app, and gets the newest Noira. `noi run` builds the app into the folder `build` and starts it, as `cargo run` does:
 
 ```
 Running the app (Noira 0.1.53)
@@ -51,18 +81,6 @@ This makes a small game and plays it in a window. Noi gets [NoirEngine](https://
 
 Games can use libraries too, if those are made for games. Add one with `noi add` and write `use` and its name into `main.na`. [Noira's FEATURES.md](https://github.com/Noiraverse/Noira/blob/main/FEATURES.md) says what such a library can do.
 
-## Install
-
-There is no download yet, so you build Noi with Noira. Get [Noira 0.1.53](https://github.com/Noiraverse/Noira/releases/tag/compiler-v0.1.53), clone this repository and run this in it:
-
-```
-noira build main.na --out noi.exe
-```
-
-On Linux and Macs, leave out `.exe`. Put the program into a folder on your `PATH`. Noi keeps its downloads once for all projects, in `%LOCALAPPDATA%\noi` on Windows and in `~/.noi` on Linux and Macs.
-
-Noi downloads with `curl`, which Windows and macOS already have. It looks for it in Windows' `System32` folder, or in `/usr/bin` on Linux and Macs.
-
 ## Commands
 
 | Command | What it does |
@@ -90,7 +108,7 @@ noira 0.1.53
   windows 29deab403f94fe881771144a2eb1b1686ee761fcd2b9acad34d3929ab09bc6f0
   linux e7d99ec82350d120b99c055af194583254b2c0273c4a84b88e72b4d7a7521de5
 kind app
-use sha256 0.0.13 from github.com/Noiraverse/Noi/libraries/sha256.na sha256 5d4300623eb27677feb263709f4b93407937524d91dc002eb4cc27822f0e7687
+use sha256 0.0.14 from github.com/Noiraverse/Noi/libraries/sha256.na sha256 5d4300623eb27677feb263709f4b93407937524d91dc002eb4cc27822f0e7687
 ```
 
 Every version is exact, and nothing updates by itself. The long numbers are SHA-256 fingerprints. Noi writes one for each system that has this Noira. If a download has another fingerprint, Noi says so and doesn't use it.
@@ -160,8 +178,8 @@ Then run `all.exe` with the full path of `noi.exe` and of a new folder. The test
 
 ## What's next
 
-1. A download, so that nobody has to build Noi first.
-2. Outside libraries such as SDL3 on Linux and Macs.
+1. Outside libraries such as SDL3 on Linux and Macs.
+2. `noi check` also runs the tests of your project.
 
 ## Sponsor
 

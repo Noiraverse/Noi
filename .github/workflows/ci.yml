@@ -21,7 +21,6 @@ jobs:
           - { system: linux, os: ubuntu-latest, file: noira }
           - { system: linux-arm, os: ubuntu-24.04-arm, file: noira-linux-arm }
           - { system: mac, os: macos-latest, file: noira-mac }
-          - { system: mac-intel, os: macos-15-intel, file: noira-mac-intel }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     defaults:
@@ -61,3 +60,18 @@ jobs:
         run: |
           build/noi.exe build main.na --out build/again.exe
           cmp build/noi.exe build/again.exe
+      # This gets the newest release, not the Noi from above.
+      - name: Try the install line from the README
+        if: runner.os != 'Windows'
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then line=$(grep '^if .*releases/latest/download/noi-mac ' README.md)
+          else line=$(grep '^sudo curl .*releases/latest/download/noi ' README.md); fi
+          if [ ${{ matrix.system }} = linux-arm ]; then line=${line/download\/noi /download/noi-linux-arm }; fi
+          echo "$line"
+          bash -ec "$line"
+          cd "$RUNNER_TEMP"
+          test "$(command -v noi)" = /usr/local/bin/noi
+          noi version
+          noi new app notes
+          cd notes
+          noi run | grep Hello

@@ -25,7 +25,9 @@ fn main()
   let what = "help"
   if count > 0
     what = words[0]
-  if count < 2 and has(["help", "--help", "-h"], what)
+  if count == 0 and is_double_clicked()
+    install()
+  else if count < 2 and has(["help", "--help", "-h"], what)
     print(without_end(embed("source/usage.txt")))
   else if count == 1 and has(["version", "--version", "-V"], what)
     print("noi " + without_end(embed("source/version.txt")))
@@ -54,7 +56,7 @@ fn main()
       say(project, "Building")
     if what == "build" and length(project.outsides) > 0
       let out = built(noira_program, words)
-      let system = this_system()
+      let system = platform()
       for i in 1..count - 1
         if words[i] == "--for"
           system = words[i + 1]
@@ -81,6 +83,50 @@ fn or_else(name: text, other: text) -> text
 fn stop(why: text)
   print_error(why)
   exit(1)
+
+# Installing
+
+# Explorer starts what someone double-clicks, and its window closes as soon as the program ends.
+fn is_double_clicked() -> bool
+  if platform() != "windows"
+    return false
+  let program = environment("SystemRoot") + "\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+  return exists(program) and exit_code(start(program, ["-NoProfile", "-Command", embed("source/double_clicked.ps1")], "", "")) == 10
+
+# A folder that Windows has on the PATH of every user.
+fn install_folder() -> text
+  return environment("LOCALAPPDATA") + "\\Microsoft\\WindowsApps\\"
+
+fn is_installed() -> bool
+  let between = 58
+  let file = "/noi"
+  if platform() == "windows"
+    between = 59
+    file = "\\noi.exe"
+  for folder in split(environment("PATH"), between)
+    if folder != "" and exists(folder + file)
+      return true
+  return false
+
+fn install()
+  let file = install_folder() + "noi.exe"
+  print("Noi " + without_end(embed("source/version.txt")) + " gets Noira and libraries for your projects. You use it in a terminal.\n")
+  if lower(own_path()) != lower(file)
+    print("Press any key to install it for you, as " + file + "\nClose this window if you don't want that.")
+    wait_for_key()
+    let program = read_file(own_path())
+    # Windows doesn't let anyone change a program that is running.
+    if exists(file) and not delete_file(file)
+      print("\nThe Noi that is there is running. Close it and try again.")
+      wait_for_key()
+      exit(1)
+    write_file(file, program)
+    print("")
+  print("Noi is installed. Open a new terminal and make your first app:\n\n  noi new app notes\n  cd notes\n  noi run\n\nPress any key to close this window.")
+  wait_for_key()
+
+fn wait_for_key()
+  exit_code(start(environment("SystemRoot") + "\\System32\\cmd.exe", ["/d", "/c", "pause>nul"], "", ""))
 
 # Projects
 
@@ -115,6 +161,11 @@ fn make_project(words: [text])
     print("start the " + kind + ": noi run")
   else
     print("start the " + kind + ": cd " + name + ", then noi run")
+  if not is_installed()
+    let how = "see https://github.com/Noiraverse/Noi#install"
+    if platform() == "windows"
+      how = "double-click noi.exe, or " + how
+    print("`noi` isn't installed yet, so other folders don't know it. To install it, " + how)
 
 # These leave alone what is there already, and say which versions they took.
 fn make_app(name: text, folder: text, asked_version: text) -> text
@@ -222,7 +273,7 @@ fn noira_lines(asked_version: text) -> [text]
     if length(lines) > 0
       say_older("Noira", versions[0], version)
       return lines
-  stop("there is no Noira " + join(versions, ", ") + " for " + this_system())
+  stop("there is no Noira " + join(versions, ", ") + " for " + platform())
   return versions
 
 # Nothing when there is none for this system.
@@ -230,12 +281,12 @@ fn noira_lines_of(version: text) -> [text]
   let lines = ["noira " + version]
   let found = false
   # The fingerprints for all systems, so that the project also works for people with another one.
-  for system in ["windows", "linux", "linux-arm", "mac", "mac-intel"]
+  for system in ["windows", "linux", "linux-arm", "mac"]
     let program = download(noira_address(version, system))
     if program != ""
       let hash = sha256.of(program)
       push(lines, "  " + system + " " + hash)
-      if system == this_system()
+      if system == platform()
         found = true
         keep(kept_noira(version, hash), program)
   if not found
@@ -273,7 +324,7 @@ fn run_project(words: [text]) -> int
     return exit_code(start(noira_program, whole_command, "", ""))
   let out = built(noira_program, ["build", file])
   let program = out[length(out) - 2]
-  put_outsides(project, program, this_system())
+  put_outsides(project, program, platform())
   return exit_code(start(program, given, "", ""))
 
 # Makes a folder with the game to give to people. `words` are `--web` and `--out DIR`.
@@ -363,9 +414,9 @@ fn project_of(take lines: [text], place: text) -> Project
       project.first = i
     else if count == 2 and is_hash(words[1])
       push(project.hashes, i)
-      if words[0] == this_system() and project.engine == ""
+      if words[0] == platform() and project.engine == ""
         project.hash = words[1]
-      else if words[0] == this_system()
+      else if words[0] == platform()
         project.engine_hash = words[1]
     else if count == 2 and words[0] == "noirengine" and is_version(words[1]) and project.engine == ""
       project.engine = words[1]
@@ -504,11 +555,11 @@ fn get(project: Project) -> text
       write_file(folder_of(library) + files[i], contents[i])
     print_error("got " + library.name + " " + library.version)
   for outside in project.outsides
-    archive_of(outside, this_system())
+    archive_of(outside, platform())
   if project.hash == ""
-    stop("noi.txt has no fingerprint of Noira " + project.version + " for " + this_system() + ". `noi add noira " + project.version + "` writes it, if there is one.")
+    stop("noi.txt has no fingerprint of Noira " + project.version + " for " + platform() + ". `noi add noira " + project.version + "` writes it, if there is one.")
   let program = kept_noira(project.version, project.hash)
-  kept(program, noira_address(project.version, this_system()), project.hash)
+  kept(program, noira_address(project.version, platform()), project.hash)
   return program
 
 # Gets the game's NoirEngine if it is missing and says where it is.
@@ -516,8 +567,8 @@ fn get_engine(project: Project) -> text
   if project.engine == ""
     stop("noi.txt names no NoirEngine for this game. `noi add noirengine` writes the newest one.")
   if project.engine_hash == ""
-    stop("there is no NoirEngine " + project.engine + " for " + this_system() + " in noi.txt. `noi add noirengine` looks for a newer one.")
-  let system = this_system()
+    stop("there is no NoirEngine " + project.engine + " for " + platform() + " in noi.txt. `noi add noirengine` looks for a newer one.")
+  let system = platform()
   let program = kept_folder() + "noir-" + project.engine + "-" + project.engine_hash
   let file = "noir-" + system
   if system == "windows"
@@ -593,9 +644,10 @@ fn add(asked: text, asked_version: text)
     check_new(project, new_ones[i])
     check_first_line(project, new_ones[i], all_contents[i][0])
   let gone: [int] = []
+  let old_files: [text] = []
   for outside in outsides
     check_outside(project, new_ones, outside)
-    archive_of(outside, this_system())
+    archive_of(outside, platform())
   for i in 0..length(new_ones)
     let new = new_ones[i]
     let line = "use " + new.name + " " + new.version + " from " + new.address
@@ -606,16 +658,12 @@ fn add(asked: text, asked_version: text)
     if known >= 0
       let old = project.libraries[known]
       for file in files_of(old)
-        if exists(folder_of(old) + file)
-          delete_file(folder_of(old) + file)
+        push(old_files, folder_of(old) + file)
       project.lines[old.line] = line
     else
       add_line(project, line)
     keep_library(new, all_contents[i])
     make_folder_of(new)
-    let files = files_of(new)
-    for k in 0..length(files)
-      write_file(folder_of(new) + files[k], all_contents[i][k])
   for outside in outsides
     let lines = "library " + outside.name + " " + outside.version
     for row in outside.rows
@@ -631,7 +679,14 @@ fn add(asked: text, asked_version: text)
   for i in 0..length(project.lines)
     if not has_number(gone, i)
       push(left, project.lines[i])
+  # Before the libraries, because `noi get` can bring those later. The other way round, they would be in the way.
   write_file("noi.txt", join(left, "\n"))
+  for file in old_files
+    delete_file(file)
+  for i in 0..length(new_ones)
+    let files = files_of(new_ones[i])
+    for k in 0..length(files)
+      write_file(folder_of(new_ones[i]) + files[k], all_contents[i][k])
   print("added " + name + " " + version)
   for i in 1..length(new_ones)
     print("added " + new_ones[i].name + " " + new_ones[i].version + ", which it needs")
@@ -701,7 +756,7 @@ fn add_needs(project: Project, take theirs: Project, new_ones: [Library], all_co
         if words[0] == "library"
           # One that isn't named there belongs to the system, such as "user32.dll".
           for outside in theirs.outsides
-            if outside_has(outside, words[1]) and outside_of(outsides, outside.name) < 0
+            if outside_has(outside, line) and outside_of(outsides, outside.name) < 0
               push(outsides, copy(outside))
           continue
         let found = index_of(theirs.libraries, words[1])
@@ -731,7 +786,7 @@ fn taken(name: text, words: [text]) -> [text]
   let out: [text] = []
   let nothing: [text] = []
   let end = length(words) - 2
-  if not has(["windows", "linux", "linux-arm", "mac", "mac-intel"], words[0]) or words[end] != "from" or not is_web_address(words[end + 1])
+  if not has(["windows", "linux", "linux-arm", "mac"], words[0]) or words[end] != "from" or not is_web_address(words[end + 1])
     return nothing
   let i = 2
   while i < end
@@ -754,12 +809,14 @@ fn is_web_address(address: text) -> bool
       return false
   return begins(address, "https://")
 
-# Whether one of its files is the one in quotes.
-fn outside_has(outside: Outside, quoted: text) -> bool
+# Whether one of its files is in the line, which has one name for all systems or one for each:
+# `library "SDL3.dll", "libSDL3.so.0"`.
+fn outside_has(outside: Outside, line: text) -> bool
+  let names = split(line, 34)
   for row in outside.rows
     let files = taken(outside.name, words_of(row))
     for i in 0..length(files)
-      if i % 2 == 1 and "\"" + files[i] + "\"" == quoted
+      if i % 2 == 1 and has(names, files[i])
         return true
   return false
 
@@ -774,7 +831,7 @@ fn check_outside(project: Project, new_ones: [Library], new: Outside)
     for content in kept_library(library)
       for line in lines_of(content)
         let words = words_of(line)
-        if length(words) == 2 and words[0] == "library" and outside_has(project.outsides[known], words[1])
+        if length(words) > 1 and words[0] == "library" and outside_has(project.outsides[known], line)
           stop(new_ones[0].name + " needs " + new.name + " " + new.version + ", but " + library.name + " needs " + project.outsides[known].version + ". `noi add " + library.name + "` may get one that works with the other.")
 
 # Where the archive for a system is kept, or "" when there is none for it. Noira says so itself when a program needs it.
@@ -794,7 +851,7 @@ fn put_outsides(project: Project, program: text, system: text)
     if program[i] == 47 or program[i] == 92
       folder = slice(program, 0, i + 1)
   let tar = "/usr/bin/tar"
-  if this_system() == "windows"
+  if platform() == "windows"
     tar = environment("SystemRoot") + "\\System32\\tar.exe"
   for outside in project.outsides
     let archive = archive_of(outside, system)
@@ -998,7 +1055,7 @@ fn file_address(library: Library, file: text) -> text
 # Every download is kept once in the user's own folder, for all projects.
 fn kept_folder() -> text
   let folder = environment("HOME") + "/.noi/"
-  if this_system() == "windows"
+  if platform() == "windows"
     folder = environment("LOCALAPPDATA") + "/noi/"
   if not create_folder(folder)
     stop("can't make the folder " + folder)
@@ -1006,7 +1063,7 @@ fn kept_folder() -> text
 
 fn kept_noira(version: text, hash: text) -> text
   let path = kept_folder() + "noira-" + version + "-" + hash
-  if this_system() == "windows"
+  if platform() == "windows"
     return path + ".exe"
   return path
 
@@ -1058,14 +1115,14 @@ fn kept(path: text, address: text, hash: text) -> text
 
 fn keep(path: text, content: text)
   write_file(path, content)
-  if this_system() != "windows"
+  if platform() != "windows"
     run("/bin/chmod", ["+x", path])
 
 # What is at an address, or "" when nothing is.
 fn download(address: text) -> text
   # Named with their folders, so that no program in the project's folder can take their place.
   let curl = "/usr/bin/curl"
-  if this_system() == "windows"
+  if platform() == "windows"
     curl = environment("SystemRoot") + "\\System32\\curl.exe"
   if not exists(curl)
     stop("Noi needs " + curl + " to download, and it isn't there")
@@ -1088,18 +1145,6 @@ fn download(address: text) -> text
   if status != "200"
     stop("can't download " + address + " (the server answered " + status + "). Try again later.")
   return content
-
-# The system that this runs on, as Noira calls it. Only Linux has the first file.
-fn this_system() -> text
-  if exists("/proc/self/exe")
-    if read_file("/proc/self/exe")[18] == 183
-      return "linux-arm"
-    return "linux"
-  if exists("/usr/lib/dyld")
-    if read_file(own_path())[4] == 7
-      return "mac-intel"
-    return "mac"
-  return "windows"
 
 # Text
 
