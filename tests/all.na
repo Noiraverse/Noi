@@ -83,12 +83,15 @@ fn main()
   noi_says(t, c, ["add", "sha256", "0.0.1"], 1, "is not what it was when it was added")
   same(t, "a wrong library", text(exists(c + "/sha256.na")), "false")
 
-  # Another project can have another Noira. 0.0.103 didn't have `noira version` yet, but the file is named after it.
+  # Another project can have another Noira. Versions before 0.1.0 were only for Windows.
   let old = project(t, "old")
-  noi_says(t, old, ["new", "0.0.103"], 0, "noi.txt: Noira 0.0.103")
-  write_file(old + "/main.na", "noira 1\nfn main()\n  print(\"old\")\n")
-  noi_says(t, old, ["check", "main.na"], 0, "main.na: ok")
-  noi_says(t, a, ["check", "main.na"], 0, "main.na: ok")
+  if exists("/bin/mkdir")
+    noi_says(t, old, ["new", "0.0.103"], 1, "there is no Noira 0.0.103 for ")
+  else
+    noi_says(t, old, ["new", "0.0.103"], 0, "noi.txt: Noira 0.0.103")
+    write_file(old + "/main.na", "noira 1\nfn main()\n  print(\"old\")\n")
+    noi_says(t, old, ["check", "main.na"], 0, "main.na: ok")
+    noi_says(t, a, ["check", "main.na"], 0, "main.na: ok")
   let newest = project(t, "newest")
   noi_says(t, newest, ["new"], 0, "noi.txt: Noira ")
 

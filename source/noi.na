@@ -253,13 +253,16 @@ fn library_address(library: Library) -> text
   let path = join(slice(parts, 3, length(parts)), "/")
   return "https://raw.githubusercontent.com/" + parts[1] + "/" + parts[2] + "/refs/tags/v" + library.version + "/" + path
 
-# Every download is kept once, next to Noi, for all projects.
-fn kept_folder() -> text
+fn own_folder() -> text
   let path = own_path()
   let end = length(path)
   while path[end - 1] != 47 and path[end - 1] != 92
     end -= 1
-  return slice(path, 0, end) + "noi-files/"
+  return slice(path, 0, end)
+
+# Every download is kept once, next to Noi, for all projects.
+fn kept_folder() -> text
+  return own_folder() + "noi-files/"
 
 fn kept_noira(version: text, hash: text) -> text
   let path = kept_folder() + "noira-" + version + "-" + hash
@@ -298,22 +301,34 @@ fn download(address: text) -> text
     curl = "C:\\Windows\\System32\\curl.exe"
   if not exists(curl)
     stop("Noi needs " + curl + " to download, and it isn't there")
-  let name = "download-" + text(clock())
-  let path = kept_folder() + name
-  let code = run(curl, ["--fail", "--silent", "--location", "--proto", "=https", "--connect-timeout", "20", "--create-dirs", "--output", path, address])
+  # `curl` makes the folder for the download. The server's answer goes next to Noi, where there is a folder already.
+  let home = own_folder()
+  let answer = "download-" + text(clock())
+  let file = "noi-files/" + answer
+  let options = ["--silent", "--location", "--proto", "=https", "--connect-timeout", "20", "--create-dirs"]
+  for option in ["--write-out", "%{http_code}", "--output", home + file, address]
+    push(options, option)
+  let code = exit_code(start(curl, options, "", home + answer))
+  let status = read_file(home + answer)
   let content = ""
-  if code == 0 and exists(path)
-    content = read_file(path)
-  if exists(path)
-    # Noira can't delete a file itself yet.
-    if this_system() == "windows"
-      exit_code(start("C:\\Windows\\System32\\cmd.exe", ["/c", "del", name], kept_folder(), ""))
-    else
-      run("/bin/rm", [path])
-  # 22 is an answer such as 404.
-  if code != 0 and code != 22
+  if exists(home + file)
+    content = read_file(home + file)
+    delete(home, file, "noi-files\\" + answer)
+  delete(home, answer, answer)
+  if code != 0
     stop("can't download " + address + " (curl ended with " + text(code) + "). Are you online?")
+  if status == "404"
+    return ""
+  if status != "200"
+    stop("can't download " + address + " (the server answered " + status + "). Try again later.")
   return content
+
+# Noira can't delete a file itself yet. `del` takes what follows a `/` as an option, so Windows has its own name for it.
+fn delete(folder: text, name: text, windows_name: text)
+  if this_system() == "windows"
+    exit_code(start("C:\\Windows\\System32\\cmd.exe", ["/c", "del", windows_name], folder, ""))
+  else
+    exit_code(start("/bin/rm", [name], folder, ""))
 
 # The system that this runs on, as Noira calls it. Only Linux has the first file.
 fn this_system() -> text
