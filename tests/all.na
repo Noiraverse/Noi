@@ -1,4 +1,3 @@
-noira 2
 # Noi's tests. They need the internet. `noira build tests/all.na --out build/all.exe` makes the program, and then
 #
 #   all NOI FOLDER
@@ -39,7 +38,7 @@ fn main()
 
   # Nothing but a library at a safe address gets through, because its name becomes a file.
   let bad = project(t, "bad")
-  for line in ["use ../x 1.0.0 from github.com/a/b/../x.na sha256 " + library, "use x 1.0.0 from example.com/a/b/x.na sha256 " + library, "use x 1.0.0 from github.com/a/b/y.na sha256 " + library, "use x 1.0.0 from github.com/a/b/x.exe sha256 " + library, "use x 1.0 from github.com/a/b/x.na sha256 " + library, "use x 1.0.0 from github.com/a/b/x.na sha256 abc", "something else", "kind boat"]
+  for line in ["use ../x 1.0.0 from github.com/a/b/../x.na sha256 " + library, "use x 1.0.0 from example.com/a/b/x.na sha256 " + library, "use x 1.0.0 from github.com/a/b/y.na sha256 " + library, "use x 1.0.0 from github.com/a/b/x.exe sha256 " + library, "use x 1.0 from github.com/a/b/x.na sha256 " + library, "use x 1.0.0 from github.com/a/b/x.na sha256 abc", "something else", "kind boat", "kind unknown"]
     try write_file(bad + "/noi.txt", new + line + "\n")
     try noi_says(t, bad, ["get"], 1, "noi.txt:7: ")
   try write_file(bad + "/noi.txt", "use x 1.0.0\n")
@@ -142,6 +141,23 @@ fn main()
   try noi_says(t, tested, ["guide"], 0, "or mistake")
   try noi_says(t, tested, ["new", "lib", "greeting", "0.1.76"], 0, "made greeting/noi.txt")
   try noi_says(t, tested + "/greeting", ["check"], 0, "Testing libraries/greeting.na\n1 test passed.")
+  # Since Noira 0.2.3 files have no first line, and libraries from before don't fit.
+  let newer = project(t, "newer")
+  try noi_says(t, newer, ["new", "app", ".", "0.2.5"], 0, "made noi.txt with Noira 0.2.5")
+  same(t, "a new app without a first line", try read_file(newer + "/main.na"), "fn main()\n  print(\"Hello!\")\n")
+  same(t, "AGENTS.md without a first line", text(contains(try read_file(newer + "/AGENTS.md"), "FIRST_LINE")) + text(contains(read_file(newer + "/AGENTS.md"), "noira 2")), "falsefalse")
+  try noi_says(t, newer, ["run"], 0, "Running the app (Noira 0.2.5)\nHello!\n")
+  try noi_says(t, newer, ["add", "sha256", "0.0.19"], 1, "sha256 0.0.19 is for a Noira before 0.2.3, and this project has 0.2.5.")
+  try noi_says(t, newer, ["components"], 1, "Noira 0.2.5 has no `components` any more")
+  try noi_says(t, newer, ["new", "lib", "greeting", "0.2.5"], 0, "made greeting/noi.txt")
+  try noi_says(t, newer + "/greeting", ["check"], 0, "Testing libraries/greeting.na\n1 test passed.")
+  try noi_says(t, newer + "/greeting", ["run"], 0, "Hello, you!\n")
+  # A project that moves to it.
+  try noi_says(t, tested, ["add", "sha256", "0.0.19"], 0, "added sha256 0.0.19")
+  try noi_says(t, tested, ["add", "noira", "0.2.5"], 0, "sha256 0.0.19 doesn't work with this Noira. `noi add github.com/Noiraverse/Noi/libraries/sha256.na`")
+  try noi_says(t, tested, ["fix"], 0, "without its first line")
+  try noi_says(t, tested, ["check", "main.na"], 0, "main.na: ok")
+
   try write_file(modern_folder + "/more.na", "noira 2\nfn test_more()\n  print(\"\")\n")
   try noi_says(t, modern_folder, ["check"], 0, "Noira 0.1.36 can't run tests such as those of more.na.")
 
@@ -170,7 +186,7 @@ fn main()
 
   # Another project can have another Noira. Versions before 0.1.0 were only for Windows.
   let old = project(t, "old")
-  if exists("/bin/sh")
+  if platform() != "windows"
     try noi_says(t, old, ["new", "app", ".", "0.0.103"], 1, "there is no Noira 0.0.103 for ")
   else
     try noi_says(t, old, ["new", "app", ".", "0.0.103"], 0, "made noi.txt with Noira 0.0.103")
@@ -186,11 +202,11 @@ fn main()
   try noi_says(t, notes, ["check"], 0, "ok")
   try noi_says(t, notes, ["run"], 0, "Hello!\n")
   # The app gets the words and Noi ends with its exit code.
-  try write_file(notes + "/main.na", "noira 1\nfn main()\n  print(join(args(), \"+\"))\n  exit(7)\n")
+  try write_file(notes + "/main.na", "fn main()\n  print(join(args(), \"+\"))\n  exit(7)\n")
   try noi_says(t, notes, ["run", "a b", "--c"], 7, "a b+--c\n")
   try noi_says(t, notes, ["run", "main.na", "d"], 7, "d\n")
-  try write_file(notes + "/main.na", "noira 1\nfn main()\n  print(1)\n")
-  try noi_says(t, notes, ["run"], 1, "main.na:3:")
+  try write_file(notes + "/main.na", "fn main()\n  print(1)\n")
+  try noi_says(t, notes, ["run"], 1, "main.na:2:")
   try noi_says(t, notes, ["run", "nothing.na"], 2, "nothing.na")
   # Another Noira leaves the libraries and everything else alone.
   let before = try read_file(notes + "/noi.txt")
@@ -237,7 +253,7 @@ fn project(t: Tests, name: text) -> text
   return folder
 
 fn kept_folder(t: Tests) -> text
-  if exists("/bin/sh")
+  if platform() != "windows"
     return environment("HOME") + "/.noi/"
   return environment("LOCALAPPDATA") + "/noi/"
 

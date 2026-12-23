@@ -1,6 +1,6 @@
-noira 2
 # Times parts of a program in turns and compares them. Without turns, a computer that gets slower for a while makes
 # only one of them look slow.
+# Needs Noira 0.2.5 or newer.
 #
 #   let b = bench.of(["with +", "with join"], 30)
 #   while bench.next(b)
@@ -53,11 +53,11 @@ fn table(b: Bench) -> text
   for i in 0..length(b.names)
     let times = sorted(b.times[i])
     let middle = median(times)
-    let quarter = length(times) / 4
+    let quarter = length(times) // 4
     let half = ms(times[quarter]) + " to " + ms(times[length(times) - 1 - quarter]) + " ms"
     let compared = "-"
     if first > 0
-      compared = decimals((middle * 100 + first / 2) / first, 2) + "x"
+      compared = decimals((middle * 100 + first // 2) // first, 2) + "x"
     push(rows, [b.names[i], ms(middle) + " ms", half, compared])
     if middle < 100
       short = true
@@ -80,7 +80,7 @@ fn table(b: Bench) -> text
 fn median(times: [int]) -> int
   let in_order = sorted(times)
   let count = length(in_order)
-  return (in_order[(count - 1) / 2] + in_order[count / 2]) / 2
+  return (in_order[(count - 1) // 2] + in_order[count // 2]) // 2
 
 fn sorted(times: [int]) -> [int]
   let out: [int] = []

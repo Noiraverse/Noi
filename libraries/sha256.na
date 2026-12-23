@@ -1,13 +1,12 @@
-noira 2
 # SHA-256, a hash of 32 bytes: https://csrc.nist.gov/pubs/fips/180-4/upd1/final
-# Needs Noira 0.1.76 or newer.
+# Needs Noira 0.2.5 or newer.
 
 # The hash of a text or a file's content, as 64 small letters and digits.
 fn of(bytes: text) -> text
   let digits = "0123456789abcdef"
   let out: [int] = []
   for byte in bytes_of(bytes)
-    push(out, digits[byte / 16])
+    push(out, digits[byte // 16])
     push(out, digits[byte % 16])
   return from_bytes(out)
 
@@ -54,7 +53,7 @@ fn bytes_of(bytes: text) -> [int]
     push(w, 0)
   let size = length(bytes)
   # After the bytes come 128, zeros, and how many bits there were.
-  let whole = (size + 72) / 64 * 64
+  let whole = (size + 72) // 64 * 64
   let at = 0
   while at < whole
     if at + 64 <= size

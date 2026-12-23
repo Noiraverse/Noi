@@ -1,14 +1,29 @@
-noira 2
 # Tests parts of Noi that need no internet. Those that do are in `tests/all.na`.
 use main
 
 fn test_needed_noira()
-  expect(needed("# Needs Noira 0.1.76 or newer.", "0.1.76") == "")
-  expect(needed("# Needs Noira 0.1.76 or newer.", "0.2.0") == "")
+  expect(needed("# Needs Noira 0.2.5 or newer.", "0.2.5") == "")
+  expect(needed("# Needs Noira 0.2.5 or newer.", "0.3.0") == "")
   expect(needed("# Needs Noira for this.", "0.1.36") == "")
-  expect(begins(needed("# Needs Noira 0.1.76 or newer.", "0.1.53"), "a 1.0.0 needs Noira 0.1.76 or newer, and this project has 0.1.53. `noi add noira`"))
+  expect(begins(needed("# Needs Noira 0.2.5 or newer.", "0.1.76"), "a 1.0.0 needs Noira 0.2.5 or newer, and this project has 0.1.76. `noi add noira`"))
 
 fn needed(line: text, version: text) -> text
-  check_needed_noira(Project(version=version), Library(name="a", version="1.0.0"), "noira 2\n" + line + "\n") else problem
+  check_needed_noira(Project(version=version), Library(name="a", version="1.0.0"), line + "\n") else problem
     return problem.message
   return ""
+
+fn test_first_line()
+  expect(first_line("0.1.0") == "noira 1")
+  expect(first_line("0.2.2") == "noira 2")
+  expect(first_line("0.2.3") == "")
+  expect(with_first_line("0.1.76", "\nfn main()\n") == "noira 2\n\nfn main()\n")
+  expect(with_first_line("0.2.5", "\nfn main()\n") == "fn main()\n")
+
+fn test_agents()
+  let words = "Read vVERSION.\n- All begin with `FIRST_LINE`.\n- NAME\n"
+  expect(agents(words, "0.1.76", "pong") == "Read v0.1.76.\n- All begin with `noira 2`.\n- pong\n")
+  expect(agents(words, "0.2.5", "pong") == "Read v0.2.5.\n- pong\n")
+
+fn test_libraries_that_fit()
+  expect(fits("0.1.76", "noira 2\n# a\n") and fits("0.2.5", "# a\n"))
+  expect(not fits("0.2.5", "noira 2\n# a\n") and not fits("0.2.2", "# a\n"))

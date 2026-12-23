@@ -22,7 +22,7 @@ Noi is only for Windows on Intel and AMD processors for now. Linux and Macs are 
 
 Run the same line again to get a newer Noi. To remove it, delete that file and the folder with its downloads, `%LOCALAPPDATA%\noi`. Noi keeps each download there once for all projects.
 
-To build Noi yourself, get [Noira 0.1.76](https://github.com/Noiraverse/Noira/releases/tag/compiler-v0.1.76), clone this repository and run `noira build main.na --out noi.exe` in it.
+To build Noi yourself, get [Noira 0.2.5](https://github.com/Noiraverse/Noira/releases/tag/compiler-v0.2.5), clone this repository and run `noira build main.na --out noi.exe` in it.
 
 Noi downloads with `curl`, which Windows already has. It looks for it in Windows' `System32` folder.
 
@@ -37,14 +37,13 @@ noi run
 `noi new app notes` makes a folder `notes` with a small app, and gets the newest Noira. `noi run` builds the app into the folder `build` and starts it, as `cargo run` does:
 
 ```
-Running the app (Noira 0.1.76)
+Running the app (Noira 0.2.5)
 Hello!
 ```
 
 To use a library, add it with `noi add sha256` and write its name into `main.na`:
 
 ```
-noira 2
 use sha256
 
 fn main()
@@ -67,7 +66,7 @@ This makes a small game and plays it in a window. Noi gets [NoirEngine](https://
 
 `noi build` makes the folder `dist`, with the game for the system you're on. Give people the whole folder. `noi build --web` makes `dist-web`, which works on any web host that serves plain files. `noi add noirengine` gets a newer NoirEngine for the game.
 
-Games can use libraries too, if those are made for games. Add one with `noi add` and write `use` and its name into `main.na`. [Noira's FEATURES.md](https://github.com/Noiraverse/Noira/blob/main/FEATURES.md) says what such a library can do.
+Games can use libraries too, if those are made for games. Add one with `noi add` and write `use` and its name into `main.na`. [NoirEngine's guide to Noira](https://github.com/Noiraverse/NoirEngine/blob/main/docs/noira.md) says what such a library can do.
 
 ## Commands
 
@@ -82,7 +81,7 @@ Games can use libraries too, if those are made for games. Add one with `noi add`
 | `noi run [FILE] [WORDS]` | Builds the app and starts it. It gets the words, and Noi ends with its exit code |
 | `noi check [FILE]` | Looks for mistakes, and runs the tests of an app or a library |
 | `noi build [FILE]` | Builds the app into `build/`. It takes the options of `noira build`, such as `--for linux` |
-| `noi fix [FILE]` | Rewrites your program for a newer Noira. After `noi add noira`, `noi check` says when you need it |
+| `noi fix [FILE]` | Rewrites your program for a newer Noira. After `noi add noira`, `noi check` says when you need it. Add old libraries again with `noi add` |
 | `noi guide` | Prints the whole language on one page, for AI agents above all |
 | `noi outline [FILE] [NAME]` | Shows the files of a program, what is in one, or who uses a function |
 
@@ -95,10 +94,10 @@ Noi never asks a question, so scripts and AI agents can use every command. It ex
 ## The project file
 
 ```
-noira 0.1.76
-  windows 043839339c83543171c1fb5e48b95afb533eb3dfabbfe9838eb1eeb20f0a7270
+noira 0.2.5
+  windows bf19b601a7bb7340e6989b0b4a05d53e1e674fa1c3d3e2fbdaac6e2fa9cf72fd
 kind app
-use sha256 0.0.19 from github.com/Noiraverse/Noi/libraries/sha256.na sha256 323518f39f81a3002743a7408b48c5097a87be264d18a26f287fd61ddc07ca48
+use sha256 0.0.20 from github.com/Noiraverse/Noi/libraries/sha256.na sha256 7e2af43191ab8aa4025a4563f6c154af412c29b3a0b9c080cf6a0062a13b2044
 ```
 
 Every version is exact, and nothing updates by itself. The long numbers are SHA-256 fingerprints. Noi writes one for each system that has this Noira. If a download has another fingerprint, Noi says so and doesn't use it.
@@ -149,7 +148,7 @@ library SDL3 3.4.22
 If your library needs a newer Noira than some projects have, say so in a line of its own at the top of the file. `noi add` then stops in a project with an older one and says what to do:
 
 ```
-# Needs Noira 0.1.76 or newer.
+# Needs Noira 0.2.5 or newer.
 ```
 
 To put it on the list, open a pull request that adds one line to `packages.txt`, with the library's name, the word `lib` and its address:

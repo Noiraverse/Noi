@@ -2,7 +2,7 @@ usage: noi new app|lib|game NAME [VERSION]
        noi add NAME [VERSION]
        noi get
        noi run|check|build ...
-       noi fix|guide|outline|components ...
+       noi fix|guide|outline ...
        noi version
 
 new    Makes an app, a library for other projects, or a game for NoirEngine in a new folder NAME. An app or a game can also
@@ -19,9 +19,10 @@ run    Builds the app and starts it. Without a file it takes `main.na`. The othe
 check  Looks for mistakes, and runs the functions of an app or a library whose names begin with `test_`.
 build  Builds the app into `build`. For a game it makes the folder `dist` to give to people, or `dist-web` with --web.
 
-fix, guide, outline and components start the project's Noira with these words. fix rewrites a program for a newer Noira,
-guide prints the whole language on one page, and outline shows what is in a program. `noi add noira` can make a fix
-necessary. All commands get what is missing first, and without a file they take `main.na`, except components.
+fix, guide and outline start the project's Noira with these words. fix rewrites a program for a newer Noira, guide prints
+the whole language on one page, and outline shows what is in a program. `noi add noira` can make a fix necessary. A
+library that is too old for the new Noira needs `noi add` and its name again. All commands get what is missing first, and
+without a file they take `main.na`.
 
 Exits with 1 when something is wrong and 2 when it doesn't know the words. After that it is the exit code of Noira or of
 the app.
