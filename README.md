@@ -6,7 +6,7 @@ An open-source, AI-first package and environment manager for programs, libraries
 
 Noi is written in Noira.
 
-**Status:** early development. Noi makes and runs apps in [Noira](https://github.com/Noiraverse/Noira), with the exact Noira version and the libraries that each one needs. It also makes games for [NoirEngine](https://github.com/Noiraverse/NoirEngine). It's for Windows and Linux on Intel and AMD processors. Games only work on Windows for now, and games for Android need NoirEngine's source. The commands and the project file can still change.
+**Status:** early development. Noi makes and runs apps in [Noira](https://github.com/Noiraverse/Noira), with the exact Noira version and the libraries that each one needs. It also makes games for [NoirEngine](https://github.com/Noiraverse/NoirEngine). It's for Windows and Linux on Intel and AMD processors. Games for Android need NoirEngine's source. The commands and the project file can still change.
 
 ## Install
 
@@ -71,6 +71,8 @@ noi run
 This makes a small game and plays it in a window. Noi gets [NoirEngine](https://github.com/Noiraverse/NoirEngine) and the Noira that it was tested with. `main.scene` says what is in the game, and `main.na` has its rules. If you save either one while the game runs, the game changes right away.
 
 `noi build` makes the folder `dist`, with the game for the system you're on. Give people the whole folder. `noi build --web` makes `dist-web`, which works on any web host that serves plain files. `noi add noirengine` gets a newer NoirEngine for the game.
+
+On Linux, games need glibc 2.35 or later and the libraries `libasound2` and `libudev1`, which most desktops have. They are only tested without a window there so far.
 
 Games can use libraries too, if those are made for games. Add one with `noi add` and write `use` and its name into `main.na`. [NoirEngine's guide to Noira](https://github.com/Noiraverse/NoirEngine/blob/main/docs/noira.md) says what such a library can do.
 
