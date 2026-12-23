@@ -6,7 +6,7 @@ usage: noi new [VERSION]
 
 new    Starts a project in this folder. Its file `noi.txt` names the Noira it needs, the newest one if you give no version.
 add    Gets a library for programs and writes its version into `noi.txt`. LIBRARY is a short name such as `sha256`, or
-       a file on GitHub such as github.com/kynthesis/Noi/source/sha256.na. `use sha256` then finds it. Without a
+       a file on GitHub such as github.com/kynthesis/Noi/libraries/sha256.na. `use sha256` then finds it. Without a
        version it takes the newest one. Adding a library again changes its version.
 get    Gets everything that `noi.txt` names and that isn't here yet.
 

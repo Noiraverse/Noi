@@ -14,8 +14,8 @@ fn main()
   let t = Tests(noi=words[0], folder=words[1])
   make_folder(t.folder)
   let library = "0e5650df33c674cb04fe211353d49188a62cba2bff73e59e51623e18e7d610e0"
-  let address = "github.com/kynthesis/Noi/source/sha256.na"
-  let added = "use sha256 0.0.1 from " + address + " sha256 " + library
+  let address = "github.com/kynthesis/Noi/libraries/sha256.na"
+  let added = "use sha256 0.0.5 from " + address + " sha256 " + library
 
   let a = project(t, "a")
   noi_says(t, a, ["get"], 1, "there is no noi.txt in this folder")
@@ -49,9 +49,9 @@ fn main()
   same(t, "damaged library", text(exists(damaged + "/abc.na")), "false")
 
   # From here on, the libraries come from GitHub.
-  noi_says(t, a, ["add", address, "0.0.1"], 0, "added sha256 0.0.1")
+  noi_says(t, a, ["add", address, "0.0.5"], 0, "added sha256 0.0.5")
   same(t, "noi.txt with a library", read_file(a + "/noi.txt"), new + added + "\n")
-  noi_says(t, a, ["add", "sha256", "0.0.1"], 0, "added sha256 0.0.1")
+  noi_says(t, a, ["add", "sha256", "0.0.5"], 0, "added sha256 0.0.5")
   same(t, "noi.txt after the short name", read_file(a + "/noi.txt"), new + added + "\n")
   noi_says(t, a, ["add", "sha256", "0.0.0"], 1, "with the tag v0.0.0")
   noi_says(t, a, ["add", "no_such_library"], 1, "the list of libraries has no no_such_library")
@@ -65,22 +65,22 @@ fn main()
   # Someone else's copy of the project gets the same files.
   let b = project(t, "b")
   write_file(b + "/noi.txt", read_file(a + "/noi.txt"))
-  noi_says(t, b, ["get"], 0, "got sha256 0.0.1")
+  noi_says(t, b, ["get"], 0, "got sha256 0.0.5")
   same(t, "the same library", read_file(b + "/sha256.na"), read_file(a + "/sha256.na"))
   # Git can give files the line ends of Windows.
   write_file(b + "/sha256.na", with_windows_ends(read_file(a + "/sha256.na")))
   write_file(b + "/noi.txt", with_windows_ends(read_file(a + "/noi.txt")))
   noi_says(t, b, ["get"], 0, "")
   write_file(b + "/sha256.na", "mine")
-  noi_says(t, b, ["get"], 1, "sha256.na is not sha256 0.0.1")
-  noi_says(t, b, ["add", "sha256", "0.0.1"], 1, "has changes that would be lost")
+  noi_says(t, b, ["get"], 1, "sha256.na is not sha256 0.0.5")
+  noi_says(t, b, ["add", "sha256", "0.0.5"], 1, "has changes that would be lost")
   same(t, "a changed library stays", read_file(b + "/sha256.na"), "mine")
 
   # The author changed a version after publishing it.
   let c = project(t, "c")
-  write_file(c + "/noi.txt", new + "use sha256 0.0.1 from " + address + " sha256 " + hash + "\n")
+  write_file(c + "/noi.txt", new + "use sha256 0.0.5 from " + address + " sha256 " + hash + "\n")
   noi_says(t, c, ["get"], 1, "is not the file that noi.txt names")
-  noi_says(t, c, ["add", "sha256", "0.0.1"], 1, "is not what it was when it was added")
+  noi_says(t, c, ["add", "sha256", "0.0.5"], 1, "is not what it was when it was added")
   same(t, "a wrong library", text(exists(c + "/sha256.na")), "false")
 
   # Another project can have another Noira. Versions before 0.1.0 were only for Windows.

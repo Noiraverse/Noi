@@ -59,7 +59,7 @@ Run them in the folder that has `noi.txt`. To remove a library, delete its line 
 noira 0.1.0
   windows 6c1116b9436083e7640bfd8ba0da2e21dedb1bfec3b9b15ee6b3dc6fba8428bc
   linux e631ba29f2be0fc9ccade10d6b82d5a0e8d66b772773065087d8acc7a70575a2
-use sha256 0.0.1 from github.com/kynthesis/Noi/source/sha256.na sha256 0e5650df33c674cb04fe211353d49188a62cba2bff73e59e51623e18e7d610e0
+use sha256 0.0.5 from github.com/kynthesis/Noi/libraries/sha256.na sha256 0e5650df33c674cb04fe211353d49188a62cba2bff73e59e51623e18e7d610e0
 ```
 
 Every version is exact, and nothing updates by itself. The long numbers are SHA-256 fingerprints. `noi new` writes one for each system that has this Noira. If a download has another fingerprint, Noi says so and doesn't use it.
@@ -68,15 +68,35 @@ A fingerprint shows that a file is still the one you added. It doesn't show that
 
 The libraries are ordinary files next to `noi.txt`, because that is where Noira looks for them. You can commit them or leave them to `noi get`. If you change one, Noi stops and leaves your version alone.
 
-## Share a library
+## Libraries
 
-A library is one `.na` file in a public GitHub repository, with a tag such as `v1.2.0` for each version. Its name has small letters, digits and `_`. Anyone can add it by its address:
+[packages.txt](https://github.com/kynthesis/Noi/blob/main/packages.txt) lists the libraries that `noi add` knows by name. There is one so far:
+
+| Name | What it does |
+|---|---|
+| [sha256](https://github.com/kynthesis/Noi/blob/main/libraries/sha256.na) | `sha256(text)` gives the SHA-256 of a text or a file's content |
+
+Small official libraries are in [libraries/](https://github.com/kynthesis/Noi/tree/main/libraries) in this repository and have the same version numbers as Noi. Larger ones have a repository of their own.
+
+A library doesn't have to be on the list. You can add any other one by its address:
 
 ```
 noi add github.com/someone/games/physics.na
 ```
 
-For a short name, add a line to [packages.txt](https://github.com/kynthesis/Noi/blob/main/packages.txt) with a pull request. The project file always keeps the full address, so a later change to that list doesn't affect projects that already have the library.
+### Share your own
+
+A library is one `.na` file in a public GitHub repository. Its name starts with a small letter and has only small letters, digits and `_`. Give each version a tag such as `v1.2.0`, and don't move a tag later, because Noi then refuses the changed file.
+
+To put it on the list, open a pull request that adds one line to `packages.txt`, with the library's name and its address:
+
+```
+physics github.com/someone/games/physics.na
+```
+
+The name has to be the file's name without `.na`, and the first to ask for a name gets it. We refuse names that look almost like one on the list, because people could get the wrong library by mistake.
+
+The project file always keeps the full address, so a later change to the list doesn't affect projects that already have the library.
 
 If a library uses another one, `noi add` tells you to add that too. All files of a program share their names, so two libraries that both have a function `load` don't work together yet.
 

@@ -2,7 +2,7 @@ noira 1
 # Noi gets the Noira and the libraries that a project names in its `noi.txt`, and always exactly the same ones.
 use sha256
 
-# A line of `noi.txt`: `use sha256 0.0.1 from github.com/kynthesis/Noi/source/sha256.na sha256 HASH`. `line` is its place.
+# A line of `noi.txt`: `use sha256 0.0.5 from github.com/kynthesis/Noi/libraries/sha256.na sha256 HASH`. `line` is its place.
 record Library name="" version="" address="" hash="" line=0
 
 # `hash` is the fingerprint of the Noira for this system, or "" without one.

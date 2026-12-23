@@ -1,2 +1,3 @@
-# Short names for `noi add`. Each line has a name and the library's file on GitHub.
-sha256 github.com/kynthesis/Noi/source/sha256.na
+# The Noira libraries that `noi add` knows by name. Each line has a name and the file on GitHub, sorted by name.
+# The README says how to add one.
+sha256 github.com/kynthesis/Noi/libraries/sha256.na
