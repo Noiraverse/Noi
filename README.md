@@ -1,3 +1,5 @@
+<p align="center"><img src="https://raw.githubusercontent.com/kynthesis/Noi/main/assets/logo/noi_logo.png" alt="Noi logo: a cream cat sitting inside a grey cube" width="320"></p>
+
 # Noi
 
 An open-source, AI-first package and environment manager for games, made for [Noira](https://github.com/kynthesis/Noira) and inspired by conda and Cargo. Designed for exact versions, zero activation and the same build on every computer.
