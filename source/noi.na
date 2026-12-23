@@ -1,0 +1,396 @@
+noira 1
+# Noi gets the Noira and the libraries that a project names in its `noi.txt`, and always exactly the same ones.
+use sha256
+
+# A line of `noi.txt`: `use sha256 0.0.1 from github.com/kynthesis/Noi/source/sha256.na sha256 HASH`. `line` is its place.
+record Library name="" version="" address="" hash="" line=0
+
+# `hash` is the fingerprint of the Noira for this system, or "" without one.
+record Project lines:[text] version="" hash="" libraries:[Library]
+
+fn main()
+  let words = args()
+  let count = length(words)
+  let what = "help"
+  if count > 0
+    what = words[0]
+  if count < 2 and has(["help", "--help", "-h"], what)
+    print(without_end(embed("usage.txt")))
+  else if count == 1 and has(["version", "--version", "-V"], what)
+    print("noi " + without_end(embed("version.txt")))
+  else if what == "new" and count < 3
+    start_project(word_at(words, 1))
+  else if what == "add" and (count == 2 or count == 3)
+    add(words[1], word_at(words, 2))
+  else if what == "get" and count == 1
+    get(read_project())
+  else if has(["check", "run", "build", "components"], what)
+    exit(exit_code(start(get(read_project()), words, "", "")))
+  else
+    print_error(without_end(embed("usage.txt")))
+    exit(2)
+
+fn stop(why: text)
+  print_error(why)
+  exit(1)
+
+# Projects
+
+fn start_project(asked: text)
+  if exists("noi.txt")
+    stop("there is already a noi.txt here")
+  let version = chosen_version(asked, "kynthesis/Noira", "compiler-v")
+  let lines = ["noira " + version]
+  let found = false
+  # The fingerprints for all systems, so that the project also works for people with another one.
+  for system in ["windows", "linux", "linux-arm", "mac", "mac-intel"]
+    let program = download(noira_address(version, system))
+    if program != ""
+      let hash = sha256(program)
+      push(lines, "  " + system + " " + hash)
+      if system == this_system()
+        found = true
+        keep(kept_noira(version, hash), program)
+  if not found
+    stop("there is no Noira " + version + " for " + this_system())
+  write_file("noi.txt", join(lines, "\n") + "\n")
+  print("noi.txt: Noira " + version)
+
+fn read_project() -> Project
+  if not exists("noi.txt")
+    stop("there is no noi.txt in this folder. `noi new` makes one.")
+  let project = Project(lines=lines_of(read_file("noi.txt")))
+  for i in 0..length(project.lines)
+    let words = words_of(project.lines[i])
+    let count = length(words)
+    if count == 0 or words[0][0] == 35
+      continue
+    if project.version == ""
+      if count != 2 or words[0] != "noira" or not is_version(words[1])
+        wrong_line(i, "the first line has to name a Noira, such as `noira 0.1.0`")
+      project.version = words[1]
+    else if count == 2 and is_hash(words[1])
+      if words[0] == this_system()
+        project.hash = words[1]
+    else if count == 7 and words[0] == "use" and words[3] == "from" and words[5] == "sha256"
+      let library = Library(name=words[1], version=words[2], address=words[4], hash=words[6], line=i)
+      if not is_version(library.version) or not is_hash(library.hash) or name_in(library.address) != library.name
+        wrong_line(i, "this isn't a library that `noi add` wrote")
+      if index_of(project.libraries, library.name) >= 0
+        wrong_line(i, library.name + " is already in a line above")
+      push(project.libraries, library)
+    else
+      wrong_line(i, "Noi doesn't know this line")
+  if project.version == ""
+    stop("noi.txt: the first line has to name a Noira, such as `noira 0.1.0`")
+  return project
+
+fn wrong_line(i: int, why: text)
+  stop("noi.txt:" + text(i + 1) + ": " + why)
+
+fn index_of(libraries: [Library], name: text) -> int
+  for i in 0..length(libraries)
+    if libraries[i].name == name
+      return i
+  return -1
+
+# Gets what is missing and says where the project's Noira is.
+fn get(project: Project) -> text
+  for library in project.libraries
+    let file = library.name + ".na"
+    if not exists(file)
+      let source = kept(kept_library(library), library_address(library), library.hash)
+      write_file(file, source)
+      print_error("got " + library.name + " " + library.version)
+    else if not is_same(file, library.hash)
+      stop(file + " is not " + library.name + " " + library.version + " from noi.txt. Someone changed it. Delete it to get the right one, or give it another name to keep it.")
+  if project.hash == ""
+    stop("noi.txt has no Noira " + project.version + " for " + this_system())
+  let program = kept_noira(project.version, project.hash)
+  kept(program, noira_address(project.version, this_system()), project.hash)
+  return program
+
+# Git may change the line ends of a file, and that is fine.
+fn is_same(file: text, hash: text) -> bool
+  let source = read_file(file)
+  return sha256(source) == hash or sha256(join(lines_of(source), "\n")) == hash
+
+# Libraries
+
+fn add(asked: text, asked_version: text)
+  let project = read_project()
+  let address = asked
+  if is_name(asked)
+    address = listed(asked)
+  let name = name_in(address)
+  if name == ""
+    stop("a library is a short name or a file such as github.com/someone/games/physics.na, with small letters, digits and _ in the file's name")
+  let parts = split(address, 47)
+  let version = chosen_version(asked_version, parts[1] + "/" + parts[2], "v")
+  let library = Library(name=name, version=version, address=address)
+  let source = download(library_address(library))
+  if source == ""
+    stop("there is no " + address + " with the tag v" + version)
+  library.hash = sha256(source)
+  let file = name + ".na"
+  let line = "use " + name + " " + version + " from " + address + " sha256 " + library.hash
+  let known = index_of(project.libraries, name)
+  if known >= 0
+    let old = project.libraries[known]
+    if old.version == version and old.address == address and old.hash != library.hash
+      stop(address + " " + version + " is not what it was when it was added. Its author changed it after publishing it.")
+    if exists(file) and not is_same(file, old.hash)
+      stop(file + " has changes that would be lost. Give it another name first.")
+    project.lines[old.line] = line
+  else
+    if exists(file)
+      stop("there is already another " + file + " here")
+    # Before the empty text after the last line end.
+    let last = length(project.lines) - 1
+    if project.lines[last] == ""
+      project.lines[last] = line
+    else
+      push(project.lines, line)
+    push(project.lines, "")
+  keep(kept_library(library), source)
+  write_file(file, source)
+  write_file("noi.txt", join(project.lines, "\n"))
+  print("added " + name + " " + version)
+  for other in lines_of(source)
+    let words = words_of(other)
+    if length(words) == 2 and words[0] == "use" and not exists(words[1] + ".na")
+      print(name + " also needs " + words[1] + ".na, so add that too")
+
+# Where the list of short names says that a library is.
+fn listed(name: text) -> text
+  for line in lines_of(download("https://raw.githubusercontent.com/kynthesis/Noi/main/packages.txt"))
+    let words = words_of(line)
+    if length(words) == 2 and words[0] == name
+      return words[1]
+  stop("the list of libraries has no " + name + ". You can also give its file, such as github.com/someone/games/" + name + ".na")
+  return ""
+
+# The name of the library at an address, or "" when it isn't one. `noi.txt` can come from anyone and the name becomes a
+# file, so nothing else gets through.
+fn name_in(address: text) -> text
+  let parts = split(address, 47)
+  if length(parts) < 4 or parts[0] != "github.com"
+    return ""
+  for part in parts
+    if part == "" or part == "." or part == ".."
+      return ""
+    for i in 0..length(part)
+      let c = part[i]
+      if not (is_small(c) or is_digit(c) or c >= 65 and c <= 90 or c == 45 or c == 46 or c == 95)
+        return ""
+  let file = parts[length(parts) - 1]
+  let end = length(file) - 3
+  if end < 1 or slice(file, end, length(file)) != ".na" or not is_name(slice(file, 0, end))
+    return ""
+  return slice(file, 0, end)
+
+# Versions
+
+# The version that someone asked for, or the newest one that the repository has a tag for.
+fn chosen_version(asked: text, repository: text, before: text) -> text
+  if asked != ""
+    if not is_version(asked)
+      stop("a version has three numbers, such as 1.2.0")
+    return asked
+  let best = ""
+  let tag = "refs/tags/" + before
+  # What Git itself reads first. GitHub's API would refuse after 60 questions an hour.
+  for line in lines_of(download("https://github.com/" + repository + ".git/info/refs?service=git-upload-pack"))
+    let words = words_of(line)
+    if length(words) == 2 and begins(words[1], tag)
+      let version = slice(words[1], length(tag), length(words[1]))
+      if is_version(version) and (best == "" or is_newer(version, best))
+        best = version
+  if best == ""
+    stop("github.com/" + repository + " has no version, which would be a tag such as " + before + "1.2.0")
+  return best
+
+fn is_version(version: text) -> bool
+  let parts = split(version, 46)
+  if length(parts) != 3
+    return false
+  for part in parts
+    if part == "" or length(part) > 9
+      return false
+    for i in 0..length(part)
+      if not is_digit(part[i])
+        return false
+  return true
+
+fn is_newer(a: text, b: text) -> bool
+  let ours = split(a, 46)
+  let theirs = split(b, 46)
+  for i in 0..3
+    let one = whole(ours[i])
+    let two = whole(theirs[i])
+    if one != two
+      return one > two
+  return false
+
+fn whole(digits: text) -> int
+  let n = 0
+  for i in 0..length(digits)
+    n = n * 10 + digits[i] - 48
+  return n
+
+# Downloads
+
+fn noira_address(version: text, system: text) -> text
+  let file = "noira-" + system
+  if system == "windows"
+    file = "noira.exe"
+  else if system == "linux"
+    file = "noira"
+  return "https://github.com/kynthesis/Noira/releases/download/compiler-v" + version + "/" + file
+
+fn library_address(library: Library) -> text
+  let parts = split(library.address, 47)
+  let path = join(slice(parts, 3, length(parts)), "/")
+  return "https://raw.githubusercontent.com/" + parts[1] + "/" + parts[2] + "/refs/tags/v" + library.version + "/" + path
+
+# Every download is kept once, next to Noi, for all projects.
+fn kept_folder() -> text
+  let path = own_path()
+  let end = length(path)
+  while path[end - 1] != 47 and path[end - 1] != 92
+    end -= 1
+  return slice(path, 0, end) + "noi-files/"
+
+fn kept_noira(version: text, hash: text) -> text
+  let path = kept_folder() + "noira-" + version + "-" + hash
+  if this_system() == "windows"
+    return path + ".exe"
+  return path
+
+fn kept_library(library: Library) -> text
+  return kept_folder() + library.name + "-" + library.version + "-" + library.hash + ".na"
+
+# What is in a kept file. If it is missing or damaged, it is downloaded again.
+fn kept(path: text, address: text, hash: text) -> text
+  if exists(path)
+    let old = read_file(path)
+    if sha256(old) == hash
+      return old
+  let new = download(address)
+  if new == ""
+    stop("there is no " + address)
+  if sha256(new) != hash
+    stop(address + " is not the file that noi.txt names, so it was not used.\n  expected " + hash + "\n  found    " + sha256(new))
+  keep(path, new)
+  return new
+
+fn keep(path: text, content: text)
+  write_file(path, content)
+  if this_system() != "windows"
+    run("/bin/chmod", ["+x", path])
+
+# What is at an address, or "" when nothing is.
+fn download(address: text) -> text
+  # Named with their folders, so that no program in the project's folder can take their place.
+  # shortcut: Windows has to be in C:\Windows, until Noira programs can ask where it is
+  let curl = "/usr/bin/curl"
+  if this_system() == "windows"
+    curl = "C:\\Windows\\System32\\curl.exe"
+  if not exists(curl)
+    stop("Noi needs " + curl + " to download, and it isn't there")
+  let name = "download-" + text(clock())
+  let path = kept_folder() + name
+  let code = run(curl, ["--fail", "--silent", "--location", "--proto", "=https", "--connect-timeout", "20", "--create-dirs", "--output", path, address])
+  let content = ""
+  if code == 0 and exists(path)
+    content = read_file(path)
+  if exists(path)
+    # Noira can't delete a file itself yet.
+    if this_system() == "windows"
+      exit_code(start("C:\\Windows\\System32\\cmd.exe", ["/c", "del", name], kept_folder(), ""))
+    else
+      run("/bin/rm", [path])
+  # 22 is an answer such as 404.
+  if code != 0 and code != 22
+    stop("can't download " + address + " (curl ended with " + text(code) + "). Are you online?")
+  return content
+
+# The system that this runs on, as Noira calls it. Only Linux has the first file.
+fn this_system() -> text
+  if exists("/proc/self/exe")
+    if read_file("/proc/self/exe")[18] == 183
+      return "linux-arm"
+    return "linux"
+  if exists("/usr/lib/dyld")
+    if read_file(own_path())[4] == 7
+      return "mac-intel"
+    return "mac"
+  return "windows"
+
+# Text
+
+fn word_at(words: [text], i: int) -> text
+  if i < length(words)
+    return words[i]
+  return ""
+
+fn has(items: [text], item: text) -> bool
+  for other in items
+    if other == item
+      return true
+  return false
+
+fn begins(whole: text, start: text) -> bool
+  return length(whole) >= length(start) and slice(whole, 0, length(start)) == start
+
+fn without_end(whole: text) -> text
+  return slice(whole, 0, length(whole) - 1)
+
+fn split(whole: text, at: int) -> [text]
+  let out: [text] = []
+  let start = 0
+  for i in 0..length(whole)
+    if whole[i] == at
+      push(out, slice(whole, start, i))
+      start = i + 1
+  push(out, slice(whole, start, length(whole)))
+  return out
+
+# Without the line ends of Windows or Unix.
+fn lines_of(whole: text) -> [text]
+  let out: [text] = []
+  for line in split(whole, 10)
+    let end = length(line)
+    if end > 0 and line[end - 1] == 13
+      end -= 1
+    push(out, slice(line, 0, end))
+  return out
+
+fn words_of(line: text) -> [text]
+  let out: [text] = []
+  for word in split(line, 32)
+    if word != ""
+      push(out, word)
+  return out
+
+fn is_name(name: text) -> bool
+  if name == "" or not is_small(name[0])
+    return false
+  for i in 0..length(name)
+    if not (is_small(name[i]) or is_digit(name[i]) or name[i] == 95)
+      return false
+  return true
+
+fn is_hash(hash: text) -> bool
+  if length(hash) != 64
+    return false
+  for i in 0..64
+    if not (is_digit(hash[i]) or hash[i] >= 97 and hash[i] <= 102)
+      return false
+  return true
+
+fn is_small(c: int) -> bool
+  return c >= 97 and c <= 122
+
+fn is_digit(c: int) -> bool
+  return c >= 48 and c <= 57

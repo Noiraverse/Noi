@@ -1,0 +1,50 @@
+# Builds Noi with the Noira that `noi.txt` names and tests it on every system that Noira runs on.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (${{ matrix.system }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: windows, os: windows-latest, file: noira.exe }
+          - { system: linux, os: ubuntu-latest, file: noira }
+          - { system: linux-arm, os: ubuntu-24.04-arm, file: noira-linux-arm }
+          - { system: mac, os: macos-latest, file: noira-mac }
+          - { system: mac-intel, os: macos-15-intel, file: noira-mac-intel }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Get Noira
+        run: |
+          mkdir build
+          version=$(sed -n 's/^noira //p' noi.txt)
+          hash=$(sed -n 's/^  ${{ matrix.system }} //p' noi.txt)
+          curl --fail --silent --show-error --location --output build/noira.exe "https://github.com/kynthesis/Noira/releases/download/compiler-v$version/${{ matrix.file }}"
+          test "$(openssl dgst -sha256 -r build/noira.exe | cut -c1-64)" = "$hash"
+          chmod +x build/noira.exe
+      - run: build/noira.exe build source/noi.na --out build/noi.exe
+      - run: build/noira.exe build tests/all.na --out build/all.exe
+      - name: Test
+        run: |
+          here=$PWD
+          if [ "$RUNNER_OS" = Windows ]; then here=$(cygpath -m "$PWD"); fi
+          build/all.exe "$here/build/noi.exe" "$here/build/tests"
+      - name: Build Noi with itself
+        run: |
+          build/noi.exe build source/noi.na --out build/again.exe
+          cmp build/noi.exe build/again.exe

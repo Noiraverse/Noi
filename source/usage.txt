@@ -1,0 +1,16 @@
+usage: noi new [VERSION]
+       noi add LIBRARY [VERSION]
+       noi get
+       noi check|run|build|components ...
+       noi version
+
+new    Starts a project in this folder. Its file `noi.txt` names the Noira it needs, the newest one if you give no version.
+add    Gets a library for programs and writes its version into `noi.txt`. LIBRARY is a short name such as `sha256`, or
+       a file on GitHub such as github.com/kynthesis/Noi/source/sha256.na. `use sha256` then finds it. Without a
+       version it takes the newest one. Adding a library again changes its version.
+get    Gets everything that `noi.txt` names and that isn't here yet.
+
+check, run, build and components do the same and then start the project's Noira with these words, for example
+`noi build main.na`. `noira help` explains them.
+
+Exits with 1 when something is wrong, 2 when it doesn't know the words, and otherwise with what Noira says.

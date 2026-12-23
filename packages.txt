@@ -1,0 +1,2 @@
+# Short names for `noi add`. Each line has a name and the library's file on GitHub.
+sha256 github.com/kynthesis/Noi/source/sha256.na

@@ -1,0 +1,150 @@
+noira 1
+# Noi's tests. They need the internet. `noira build tests/all.na --out build/all.exe` makes the program, and then
+#
+#   all NOI FOLDER
+#
+# tests that `noi`. Both have to be full paths, and FOLDER has to be new.
+record Tests noi="" folder="" count=0 failed=0
+
+fn main()
+  let words = args()
+  if length(words) != 2 or exists(words[1])
+    print_error("usage: all NOI FOLDER, with full paths and a folder that isn't there yet")
+    exit(2)
+  let t = Tests(noi=words[0], folder=words[1])
+  make_folder(t.folder)
+  let library = "0e5650df33c674cb04fe211353d49188a62cba2bff73e59e51623e18e7d610e0"
+  let address = "github.com/kynthesis/Noi/source/sha256.na"
+  let added = "use sha256 0.0.1 from " + address + " sha256 " + library
+
+  let a = project(t, "a")
+  noi_says(t, a, ["get"], 1, "there is no noi.txt in this folder")
+  noi_says(t, a, ["new", "../0.1.0"], 1, "a version has three numbers")
+  noi_says(t, a, ["new", "0.1.0"], 0, "noi.txt: Noira 0.1.0")
+  let new = read_file(a + "/noi.txt")
+  # From https://github.com/kynthesis/Noira/releases/tag/compiler-v0.1.0
+  same(t, "fingerprints of Noira", new, "noira 0.1.0\n  windows 6c1116b9436083e7640bfd8ba0da2e21dedb1bfec3b9b15ee6b3dc6fba8428bc\n  linux e631ba29f2be0fc9ccade10d6b82d5a0e8d66b772773065087d8acc7a70575a2\n  linux-arm 9c0294a006ce0daef3343eb2769513316a50330c5495207537e3972ac11b505d\n  mac 668f3392cd0ae975dd1507d33693053d75ff1ec22524083f8467601614cf19c0\n  mac-intel 7c967c431729cbca668ec6dc6961b64373ddb7bbf20a4fbaa1a52d93642b16de\n")
+  noi_says(t, a, ["new"], 1, "already a noi.txt")
+
+  # Nothing but a library at a safe address gets through, because its name becomes a file.
+  let bad = project(t, "bad")
+  for line in ["use ../x 1.0.0 from github.com/a/b/../x.na sha256 " + library, "use x 1.0.0 from example.com/a/b/x.na sha256 " + library, "use x 1.0.0 from github.com/a/b/y.na sha256 " + library, "use x 1.0.0 from github.com/a/b/x.exe sha256 " + library, "use x 1.0 from github.com/a/b/x.na sha256 " + library, "use x 1.0.0 from github.com/a/b/x.na sha256 abc", "something else"]
+    write_file(bad + "/noi.txt", new + line + "\n")
+    noi_says(t, bad, ["get"], 1, "noi.txt:7: ")
+  write_file(bad + "/noi.txt", "use x 1.0.0\n")
+  noi_says(t, bad, ["get"], 1, "noi.txt:1: the first line has to name a Noira")
+
+  # A library that was kept needs no internet: this address doesn't exist.
+  let kept = project(t, "kept")
+  let hash = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+  write_file(kept_folder(t) + "abc-1.0.0-" + hash + ".na", "abc")
+  write_file(kept + "/noi.txt", new + "use abc 1.0.0 from github.com/kynthesis/Noi/no/abc.na sha256 " + hash + "\n")
+  noi_says(t, kept, ["get"], 0, "got abc 1.0.0")
+  same(t, "kept library", read_file(kept + "/abc.na"), "abc")
+  # A damaged copy isn't used.
+  write_file(kept_folder(t) + "abc-1.0.0-" + hash + ".na", "abd")
+  let damaged = project(t, "damaged")
+  write_file(damaged + "/noi.txt", read_file(kept + "/noi.txt"))
+  noi_says(t, damaged, ["get"], 1, "there is no https://raw.githubusercontent.com/kynthesis/Noi/refs/tags/v1.0.0/no/abc.na")
+  same(t, "damaged library", text(exists(damaged + "/abc.na")), "false")
+
+  # From here on, the libraries come from GitHub.
+  noi_says(t, a, ["add", address, "0.0.1"], 0, "added sha256 0.0.1")
+  same(t, "noi.txt with a library", read_file(a + "/noi.txt"), new + added + "\n")
+  noi_says(t, a, ["add", "sha256", "0.0.1"], 0, "added sha256 0.0.1")
+  same(t, "noi.txt after the short name", read_file(a + "/noi.txt"), new + added + "\n")
+  noi_says(t, a, ["add", "sha256", "0.0.0"], 1, "with the tag v0.0.0")
+  noi_says(t, a, ["add", "no_such_library"], 1, "the list of libraries has no no_such_library")
+  write_file(a + "/main.na", "noira 1\nuse sha256\nfn main()\n  print(sha256(\"abc\"))\n")
+  noi_says(t, a, ["build", "main.na", "--out", "main.exe"], 0, "main.exe")
+  let said = a + "/hash.txt"
+  exit_code(start(a + "/main.exe", [], a, said))
+  same(t, "program with a library", read_file(said), hash + "\n")
+  noi_says(t, a, ["build", "nothing.na"], 2, "nothing.na")
+
+  # Someone else's copy of the project gets the same files.
+  let b = project(t, "b")
+  write_file(b + "/noi.txt", read_file(a + "/noi.txt"))
+  noi_says(t, b, ["get"], 0, "got sha256 0.0.1")
+  same(t, "the same library", read_file(b + "/sha256.na"), read_file(a + "/sha256.na"))
+  # Git can give files the line ends of Windows.
+  write_file(b + "/sha256.na", with_windows_ends(read_file(a + "/sha256.na")))
+  write_file(b + "/noi.txt", with_windows_ends(read_file(a + "/noi.txt")))
+  noi_says(t, b, ["get"], 0, "")
+  write_file(b + "/sha256.na", "mine")
+  noi_says(t, b, ["get"], 1, "sha256.na is not sha256 0.0.1")
+  noi_says(t, b, ["add", "sha256", "0.0.1"], 1, "has changes that would be lost")
+  same(t, "a changed library stays", read_file(b + "/sha256.na"), "mine")
+
+  # The author changed a version after publishing it.
+  let c = project(t, "c")
+  write_file(c + "/noi.txt", new + "use sha256 0.0.1 from " + address + " sha256 " + hash + "\n")
+  noi_says(t, c, ["get"], 1, "is not the file that noi.txt names")
+  noi_says(t, c, ["add", "sha256", "0.0.1"], 1, "is not what it was when it was added")
+  same(t, "a wrong library", text(exists(c + "/sha256.na")), "false")
+
+  # Another project can have another Noira. 0.0.103 didn't have `noira version` yet, but the file is named after it.
+  let old = project(t, "old")
+  noi_says(t, old, ["new", "0.0.103"], 0, "noi.txt: Noira 0.0.103")
+  write_file(old + "/main.na", "noira 1\nfn main()\n  print(\"old\")\n")
+  noi_says(t, old, ["check", "main.na"], 0, "main.na: ok")
+  noi_says(t, a, ["check", "main.na"], 0, "main.na: ok")
+  let newest = project(t, "newest")
+  noi_says(t, newest, ["new"], 0, "noi.txt: Noira ")
+
+  print(text(t.count - t.failed) + " of " + text(t.count) + " passed")
+  if t.failed > 0
+    exit(1)
+
+fn project(t: Tests, name: text) -> text
+  let folder = t.folder + "/" + name
+  make_folder(folder)
+  return folder
+
+fn make_folder(folder: text)
+  if exists("/bin/mkdir")
+    run("/bin/mkdir", [folder])
+    return
+  let path: [int] = []
+  for i in 0..length(folder)
+    if folder[i] == 47
+      push(path, 92)
+    else
+      push(path, folder[i])
+  run("cmd", ["/c", "mkdir", from_bytes(path)])
+
+fn kept_folder(t: Tests) -> text
+  let end = length(t.noi)
+  while t.noi[end - 1] != 47 and t.noi[end - 1] != 92
+    end -= 1
+  return slice(t.noi, 0, end) + "noi-files/"
+
+# Runs Noi in a folder. What it prints has to have `part` in it.
+fn noi_says(t: Tests, folder: text, words: [text], code: int, part: text)
+  let said = t.folder + "/said.txt"
+  let ended = exit_code(start(t.noi, words, folder, said))
+  let out = read_file(said)
+  t.count += 1
+  if ended != code or not has_part(out, part)
+    t.failed += 1
+    print("FAILED in " + folder + ": noi " + join(words, " ") + "\n  expected " + text(code) + " and: " + part + "\n  got " + text(ended) + " and: " + out)
+
+fn same(t: Tests, what: text, got: text, expected: text)
+  t.count += 1
+  if got != expected
+    t.failed += 1
+    print("FAILED: " + what + "\n  expected: " + expected + "\n  got: " + got)
+
+fn has_part(whole: text, part: text) -> bool
+  for i in 0..length(whole) - length(part) + 1
+    if slice(whole, i, i + length(part)) == part
+      return true
+  return false
+
+fn with_windows_ends(whole: text) -> text
+  let out: [int] = []
+  for i in 0..length(whole)
+    if whole[i] == 10
+      push(out, 13)
+    push(out, whole[i])
+  return from_bytes(out)
