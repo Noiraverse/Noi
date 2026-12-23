@@ -6,7 +6,7 @@ An open-source, AI-first package and environment manager for programs, libraries
 
 Noi is written in Noira.
 
-**Status:** early development. Noi makes and runs apps in [Noira](https://github.com/Noiraverse/Noira), with the exact Noira version and the libraries that each one needs. It also makes games for [NoirEngine](https://github.com/Noiraverse/NoirEngine). Outside libraries such as SDL3 only work on Windows, and games for Android need NoirEngine's source. The commands and the project file can still change.
+**Status:** early development. Noi makes and runs apps in [Noira](https://github.com/Noiraverse/Noira), with the exact Noira version and the libraries that each one needs. It also makes games for [NoirEngine](https://github.com/Noiraverse/NoirEngine). It's only for Windows for now, and games for Android need NoirEngine's source. The commands and the project file can still change.
 
 ## Install
 
@@ -18,19 +18,13 @@ curl.exe -fLo "$env:LOCALAPPDATA\Microsoft\WindowsApps\noi.exe" https://github.c
 
 You can also download [noi.exe](https://github.com/Noiraverse/Noi/releases/latest/download/noi.exe) and double-click it. It asks before it installs itself.
 
-On Linux with an Intel or AMD processor:
+Noi is only for Windows on Intel and AMD processors for now. Linux and Macs are paused: new versions have no files for them and aren't tested there. The last version with a file for Linux is [0.0.16](https://github.com/Noiraverse/Noi/releases/tag/v0.0.16), and for Macs and ARM processors it's [0.0.13](https://github.com/Noiraverse/Noi/releases/tag/v0.0.13).
 
-```
-if [ "$(uname -sm)" = "Linux x86_64" ]; then sudo curl -fL --create-dirs -o /usr/local/bin/noi https://github.com/Noiraverse/Noi/releases/latest/download/noi && sudo chmod +x /usr/local/bin/noi; else echo "Noi for Macs and for ARM processors is paused for now."; fi
-```
+Run the same line again to get a newer Noi. To remove it, delete that file and the folder with its downloads, `%LOCALAPPDATA%\noi`. Noi keeps each download there once for all projects.
 
-Noi for Macs and for Linux on ARM processors is paused for now, so new versions have no files for them and aren't tested there. The last version with files for them is [0.0.13](https://github.com/Noiraverse/Noi/releases/tag/v0.0.13).
+To build Noi yourself, get [Noira 0.1.53](https://github.com/Noiraverse/Noira/releases/tag/compiler-v0.1.53), clone this repository and run `noira build main.na --out noi.exe` in it.
 
-Run the same line again to get a newer Noi. To remove it, delete that file and the folder with its downloads, `%LOCALAPPDATA%\noi` on Windows or `~/.noi` on Linux. Noi keeps each download there once for all projects.
-
-To build Noi yourself, get [Noira 0.1.53](https://github.com/Noiraverse/Noira/releases/tag/compiler-v0.1.53), clone this repository and run `noira build main.na --out noi.exe` in it. On Linux, leave out `.exe`.
-
-Noi downloads with `curl`, which Windows already has. It looks for it in Windows' `System32` folder, or in `/usr/bin` on Linux.
+Noi downloads with `curl`, which Windows already has. It looks for it in Windows' `System32` folder.
 
 ## What it looks like
 
@@ -102,7 +96,7 @@ noira 0.1.53
   windows 29deab403f94fe881771144a2eb1b1686ee761fcd2b9acad34d3929ab09bc6f0
   linux e7d99ec82350d120b99c055af194583254b2c0273c4a84b88e72b4d7a7521de5
 kind app
-use sha256 0.0.16 from github.com/Noiraverse/Noi/libraries/sha256.na sha256 5d4300623eb27677feb263709f4b93407937524d91dc002eb4cc27822f0e7687
+use sha256 0.0.17 from github.com/Noiraverse/Noi/libraries/sha256.na sha256 5d4300623eb27677feb263709f4b93407937524d91dc002eb4cc27822f0e7687
 ```
 
 Every version is exact, and nothing updates by itself. The long numbers are SHA-256 fingerprints. Noi writes one for each system that has this Noira. If a download has another fingerprint, Noi says so and doesn't use it.
@@ -168,12 +162,11 @@ If a library uses others, `noi add` gets those too. It reads their exact version
 noira build tests/all.na --out all.exe
 ```
 
-Then run `all.exe` with the full path of `noi.exe` and of a new folder. The tests need the internet. GitHub runs them on Windows and Linux for every change.
+Then run `all.exe` with the full path of `noi.exe` and of a new folder. The tests need the internet. GitHub runs them on Windows for every change.
 
 ## What's next
 
-1. Outside libraries such as SDL3 on Linux.
-2. `noi check` also runs the tests of your project.
+`noi check` will also run the tests of your project.
 
 ## Sponsor
 

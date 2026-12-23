@@ -90,6 +90,12 @@ fn stop(why: text)
 fn is_double_clicked() -> bool
   if platform() != "windows"
     return false
+  # Asking PowerShell takes most of a second. These are set in cmd and Git Bash, and PowerShell adds a folder of the user.
+  for name in ["PROMPT", "SHLVL", "TERM"]
+    if environment(name) != ""
+      return false
+  if length(split_at(lower(environment("PSModulePath")), lower(environment("USERPROFILE")))) > 1
+    return false
   let program = environment("SystemRoot") + "\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
   return exists(program) and exit_code(start(program, ["-NoProfile", "-Command", embed("source/double_clicked.ps1")], "", "")) == 10
 
