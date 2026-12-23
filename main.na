@@ -343,7 +343,18 @@ fn noira_lines(asked_version: text) -> [text] or mistake
     if length(lines) > 0
       say_older("Noira", versions[0], version)
       return lines
-  fail "there is no Noira " + join(versions, ", ") + " for " + platform()
+  if asked_version == ""
+    fail "the newest versions of Noira, " + join(versions, ", ") + ", have no file for " + system_name() + ". https://github.com/" + our_home + "/Noira/releases has the older ones, and you can name one after this command."
+  fail f"there is no Noira {asked_version} for {system_name()}. Without a version, this takes the newest one that has a file for it."
+
+fn system_name() -> text
+  if platform() == "windows"
+    return "Windows"
+  if platform() == "linux"
+    return "Linux"
+  if platform() == "linux-arm"
+    return "Linux on ARM processors"
+  return "Macs"
 
 # Nothing when there is none for this system.
 fn noira_lines_of(version: text) -> [text] or mistake
@@ -747,7 +758,9 @@ fn get(project: Project) -> text or mistake
   for outside in project.outsides
     try archive_of(outside, platform())
   if project.hash == ""
-    fail f"noi.txt has no fingerprint of Noira {project.version} for {platform()}. `noi add noira {project.version}` writes it, if there is one."
+    if project.kind == Kind.game
+      fail f"noi.txt names no Noira {project.version} for {system_name()}. `noi add noirengine` looks for a newer NoirEngine that has one."
+    fail f"noi.txt names no Noira {project.version} for {system_name()}. `noi add noira {project.version}` adds it, if that version has a file for {system_name()}. Otherwise `noi add noira` takes the newest one."
   let program = kept_noira(project.version, project.hash)
   try kept(program, noira_address(project.version, platform()), project.hash)
   return program
@@ -757,7 +770,7 @@ fn get_engine(project: Project) -> text or mistake
   if project.engine == ""
     fail "noi.txt names no NoirEngine for this game. `noi add noirengine` writes the newest one."
   if project.engine_hash == ""
-    fail f"there is no NoirEngine {project.engine} for {platform()} in noi.txt. `noi add noirengine` looks for a newer one."
+    fail f"there is no NoirEngine {project.engine} for {system_name()} in noi.txt. `noi add noirengine` looks for a newer one."
   let system = platform()
   let program = f"{kept_folder()}noir-{project.engine}-{project.engine_hash}"
   let file = "noir-" + system

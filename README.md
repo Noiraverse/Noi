@@ -6,7 +6,7 @@ An open-source, AI-first package and environment manager for programs, libraries
 
 Noi is written in Noira.
 
-**Status:** early development. Noi makes and runs apps in [Noira](https://github.com/Noiraverse/Noira), with the exact Noira version and the libraries that each one needs. It also makes games for [NoirEngine](https://github.com/Noiraverse/NoirEngine). It's only for Windows for now, and games for Android need NoirEngine's source. The commands and the project file can still change.
+**Status:** early development. Noi makes and runs apps in [Noira](https://github.com/Noiraverse/Noira), with the exact Noira version and the libraries that each one needs. It also makes games for [NoirEngine](https://github.com/Noiraverse/NoirEngine). It's for Windows and Linux on Intel and AMD processors. Games only work on Windows for now, and games for Android need NoirEngine's source. The commands and the project file can still change.
 
 ## Install
 
@@ -18,13 +18,19 @@ curl.exe -fLo "$env:LOCALAPPDATA\Microsoft\WindowsApps\noi.exe" https://github.c
 
 You can also download [noi.exe](https://github.com/Noiraverse/Noi/releases/latest/download/noi.exe) and double-click it. It asks before it installs itself.
 
-Noi is only for Windows on Intel and AMD processors for now. Linux and Macs are paused: new versions have no files for them and aren't tested there. The last version with a file for Linux is [0.0.16](https://github.com/Noiraverse/Noi/releases/tag/v0.0.16), and for Macs and ARM processors it's [0.0.13](https://github.com/Noiraverse/Noi/releases/tag/v0.0.13).
+On Linux with an Intel or AMD processor:
 
-Run the same line again to get a newer Noi. To remove it, delete that file and the folder with its downloads, `%LOCALAPPDATA%\noi`. Noi keeps each download there once for all projects.
+```
+if [ "$(uname -sm)" = "Linux x86_64" ]; then sudo curl -fL --create-dirs -o /usr/local/bin/noi https://github.com/Noiraverse/Noi/releases/latest/download/noi && sudo chmod +x /usr/local/bin/noi; else echo "Noi for Macs and for ARM processors is paused for now."; fi
+```
 
-To build Noi yourself, get [Noira 0.2.5](https://github.com/Noiraverse/Noira/releases/tag/compiler-v0.2.5), clone this repository and run `noira build main.na --out noi.exe` in it.
+Noi for Macs and for ARM processors is paused for now, so new versions have no files for them and aren't tested there. The last version with files for them is [0.0.13](https://github.com/Noiraverse/Noi/releases/tag/v0.0.13).
 
-Noi downloads with `curl`, which Windows already has. It looks for it in Windows' `System32` folder.
+Run the same line again to get a newer Noi. To remove it, delete that file and the folder with its downloads, `%LOCALAPPDATA%\noi` on Windows or `~/.noi` on Linux. Noi keeps each download there once for all projects.
+
+To build Noi yourself, get [Noira 0.2.22](https://github.com/Noiraverse/Noira/releases/tag/compiler-v0.2.22), clone this repository and run `noira build main.na --out noi.exe` in it. On Linux, leave out `.exe`.
+
+Noi downloads with `curl`, which Windows already has. It looks for it in Windows' `System32` folder, or in `/usr/bin` on Linux.
 
 ## What it looks like
 
@@ -37,7 +43,7 @@ noi run
 `noi new app notes` makes a folder `notes` with a small app, and gets the newest Noira. `noi run` builds the app into the folder `build` and starts it, as `cargo run` does:
 
 ```
-Running the app (Noira 0.2.5)
+Running the app (Noira 0.2.22)
 Hello!
 ```
 
@@ -96,10 +102,11 @@ Noi never asks a question, so scripts and AI agents can use every command. It ex
 ## The project file
 
 ```
-noira 0.2.5
-  windows bf19b601a7bb7340e6989b0b4a05d53e1e674fa1c3d3e2fbdaac6e2fa9cf72fd
+noira 0.2.22
+  windows 4ae02e4a94d7b5a033d420936bab2a3a8301a224f5b398f0dabb663b62bb28de
+  linux ab520caa59dc52901b3106b76a845fdcb9e1989fa17b864beff6d080d17d0ee0
 kind app
-use sha256 0.0.20 from github.com/Noiraverse/Noi/libraries/sha256.na sha256 7e2af43191ab8aa4025a4563f6c154af412c29b3a0b9c080cf6a0062a13b2044
+use sha256 0.0.22 from github.com/Noiraverse/Noi/libraries/sha256.na sha256 7e2af43191ab8aa4025a4563f6c154af412c29b3a0b9c080cf6a0062a13b2044
 ```
 
 Every version is exact, and nothing updates by itself. The long numbers are SHA-256 fingerprints. Noi writes one for each system that has this Noira. If a download has another fingerprint, Noi says so and doesn't use it.
@@ -171,7 +178,7 @@ If a library uses others, `noi add` gets those too. It reads their exact version
 noira build tests/all.na --out all.exe
 ```
 
-Then run `all.exe` with the full path of `noi.exe` and of a new folder. The tests need the internet. GitHub runs them on Windows for every change.
+Then run `all.exe` with the full path of `noi.exe` and of a new folder. The tests need the internet. GitHub runs them on Windows and Linux for every change.
 
 ## Sponsor
 

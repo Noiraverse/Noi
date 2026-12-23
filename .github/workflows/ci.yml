@@ -1,4 +1,4 @@
-# Builds Noi with the Noira that `noi.txt` names and tests it on Windows. Linux, Macs and ARM processors are paused for now.
+# Builds Noi with the Noira that `noi.txt` names and tests it on Windows and Linux. Macs and ARM processors are paused for now.
 name: CI
 
 on:
@@ -18,6 +18,7 @@ jobs:
       matrix:
         include:
           - { system: windows, os: windows-latest, file: noira.exe }
+          - { system: linux, os: ubuntu-latest, file: noira }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     defaults:
@@ -53,6 +54,15 @@ jobs:
           here=$PWD
           if [ "$RUNNER_OS" = Windows ]; then here=$(cygpath -m "$PWD"); fi
           build/all.exe "$here/build/noi.exe" "$here/build/tests"
+      # An editor or an agent can start Noi without a console, and still wants to read what the programs it starts print.
+      - name: Read the output without a console
+        if: runner.os == 'Windows'
+        run: |
+          cd build/tests/newer
+          python -c '
+          import subprocess
+          out = subprocess.run(["../../noi.exe", "guide"], stdout=subprocess.PIPE, creationflags=subprocess.DETACHED_PROCESS).stdout
+          assert b"or mistake" in out, out'
       - name: Build Noi with itself
         run: |
           build/noi.exe build main.na --out build/again.exe

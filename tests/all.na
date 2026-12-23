@@ -3,6 +3,10 @@
 #   all NOI FOLDER
 #
 # tests that `noi`. Both have to be full paths, and FOLDER has to be new.
+
+# The Noira that Noi itself uses.
+const newest = "0.2.22"
+
 record Tests noi="" folder="" count=0 failed=0
 
 fn main()
@@ -43,6 +47,13 @@ fn main()
     try noi_says(t, bad, ["get"], 1, "noi.txt:7: ")
   try write_file(bad + "/noi.txt", "use x 1.0.0\n")
   try noi_says(t, bad, ["get"], 1, "noi.txt:1: the first line has to name a Noira")
+
+  let names_none = project(t, "names_none")
+  try write_file(names_none + "/noi.txt", "noira 0.1.0\nkind app\n")
+  try noi_says(t, names_none, ["get"], 1, "noi.txt names no Noira 0.1.0 for ")
+  try noi_says(t, names_none, ["new", "app", "x", "0.0.0"], 1, "there is no Noira 0.0.0 for ")
+  if platform() == "linux"
+    try noi_says(t, names_none, ["new", "app", "x", "0.2.5"], 1, "there is no Noira 0.2.5 for Linux.")
 
   # What comes out of an archive goes next to the program, so its names are just as strict.
   for files in ["../x.dll from https://a.b/c", "x.dll from http://a.b/c", "LICENSE.txt from https://a.b/c", "x.dll as main.exe from https://a.b/c", "x.dll as from https://a.b/c"]
@@ -127,53 +138,38 @@ fn main()
   try can_write(closed + "/noi.txt", true)
   try noi_says(t, closed, ["add", "sha256", "0.0.5"], 0, "added sha256 0.0.5")
 
-  let tested = project(t, "tested")
-  try noi_says(t, tested, ["new", "app", ".", "0.1.76"], 0, "made noi.txt with Noira 0.1.76")
-  try noi_says(t, tested, ["check"], 0, "main.na: ok")
-  try write_file(tested + "/twice.na", "noira 2\nfn twice(a: int) -> int\n  return a * 2\n\nfn test_twice()\n  expect(twice(2) == 4)\n")
-  try write_file(tested + "/more_test.na", "noira 2\nuse twice\n\nfn test_more()\n  expect(twice(3) == 6)\n")
-  # Both files at once, because one uses the other.
-  try noi_says(t, tested, ["check"], 0, "Testing more_test.na\n2 tests passed.")
-  try write_file(tested + "/more_test.na", "noira 2\nuse twice\n\nfn test_more()\n  expect(twice(3) == 7)\n")
-  try noi_says(t, tested, ["check"], 1, "more_test.na:5:3: expected 7, but got 6.")
-  try noi_says(t, tested, ["check", "twice.na"], 0, "1 test passed.")
-  try write_file(tested + "/old.na", "noira 2\nfn main()\n  print(read_file(\"noi.txt\"))\n")
-  try noi_says(t, tested, ["fix", "old.na"], 0, "try read_file")
-  try noi_says(t, tested, ["guide"], 0, "or mistake")
-  try noi_says(t, tested, ["guide"], 0, "`noi check main.na`")
-  # The tests alone.
-  try write_file(tested + "/some_test.na", "noira 2\nfn test_one()\n  expect(1 == 1)\n\nfn test_two()\n  expect(2 == 2)\n")
-  try noi_says(t, tested, ["test", "some_test.na"], 0, "Testing the app (Noira 0.1.76)\nTesting some_test.na\n2 tests passed.")
-  try noi_says(t, tested, ["test", "some_test.na", "two"], 0, "1 test passed.")
-  try noi_says(t, tested, ["test", "twice"], 0, "Testing more_test.na\n1 test passed.")
-  try noi_says(t, tested, ["test"], 1, "more_test.na:5:3: expected 7, but got 6.")
-  try noi_says(t, tested, ["test", "nothing"], 3, "there is no test with `nothing` in its name")
-  try noi_says(t, tested, ["test", "main.na"], 3, "there are no tests. A test is a function")
-  try noi_says(t, tested, ["test", "nothing.na"], 2, "can't read nothing.na")
-  try noi_says(t, tested, ["test", "a", "b"], 2, "`noi test` doesn't work with these words")
-  try noi_says(t, tested, ["new", "lib", "greeting", "0.1.76"], 0, "made greeting/noi.txt")
-  try noi_says(t, tested + "/greeting", ["check"], 0, "Testing libraries/greeting.na\n1 test passed.")
+  # The Noira versions from before 0.2.3 that have tests are only for Windows.
+  if platform() == "windows"
+    try test_older(t)
   # Since Noira 0.2.3 files have no first line, and libraries from before don't fit.
   let newer = project(t, "newer")
-  try noi_says(t, newer, ["new", "app", ".", "0.2.5"], 0, "made noi.txt with Noira 0.2.5")
+  try noi_says(t, newer, ["new", "app", ".", newest], 0, "made noi.txt with Noira " + newest )
   same(t, "a new app without a first line", try read_file(newer + "/main.na"), "fn main()\n  print(\"Hello!\")\n")
   same(t, "AGENTS.md without a first line", text(contains(try read_file(newer + "/AGENTS.md"), "FIRST_LINE")) + text(contains(read_file(newer + "/AGENTS.md"), "noira 2")), "falsefalse")
-  try noi_says(t, newer, ["run"], 0, "Running the app (Noira 0.2.5)\nHello!\n")
-  try noi_says(t, newer, ["add", "sha256", "0.0.19"], 1, "sha256 0.0.19 is for a Noira before 0.2.3, and this project has 0.2.5.")
-  try noi_says(t, newer, ["components"], 1, "Noira 0.2.5 has no `components` any more")
-  try noi_says(t, newer, ["new", "lib", "greeting", "0.2.5"], 0, "made greeting/noi.txt")
+  try noi_says(t, newer, ["run"], 0, "Running the app (Noira " + newest + ")\nHello!\n")
+  try noi_says(t, newer, ["add", "sha256", "0.0.19"], 1, "sha256 0.0.19 is for a Noira before 0.2.3, and this project has " + newest + ".")
+  try noi_says(t, newer, ["components"], 1, "Noira " + newest + " has no `components` any more")
+  try noi_says(t, newer, ["new", "lib", "greeting", newest], 0, "made greeting/noi.txt")
   try noi_says(t, newer + "/greeting", ["check"], 0, "Testing libraries/greeting.na\n1 test passed.")
   try noi_says(t, newer + "/greeting", ["run"], 0, "Hello, you!\n")
+  try noi_says(t, newer, ["guide"], 0, "`noi check main.na`")
+  # The tests alone. One file uses another.
+  try write_file(newer + "/twice.na", "fn twice(a: int) -> int\n  return a * 2\n\nfn test_sum()\n  expect(twice(2) == 4)\n")
+  try write_file(newer + "/more_test.na", "use twice\n\nfn test_more()\n  expect(twice(1) + 1 == 4)\n")
+  try write_file(newer + "/some_test.na", "fn test_one()\n  expect(1 == 1)\n\nfn test_two()\n  expect(2 == 2)\n")
+  try noi_says(t, newer, ["test", "some_test.na"], 0, "Testing the app (Noira " + newest + ")\nTesting some_test.na\n2 tests passed.")
+  try noi_says(t, newer, ["test", "some_test.na", "two"], 0, "1 test passed.")
+  try noi_says(t, newer, ["test", "sum"], 0, "Testing more_test.na\n1 test passed.")
+  try noi_says(t, newer, ["test"], 1, "more_test.na:4:3: expected 4, but got 3.")
+  try noi_says(t, newer, ["test", "nothing"], 3, "there is no test with `nothing` in its name")
+  try noi_says(t, newer, ["test", "main.na"], 3, "there are no tests. A test is a function")
+  try noi_says(t, newer, ["test", "nothing.na"], 2, "can't read nothing.na")
+  try noi_says(t, newer, ["test", "a", "b"], 2, "`noi test` doesn't work with these words")
   # Windows PowerShell puts an invisible mark at the start of a file.
   let mark = from_bytes([239, 187, 191])
   try write_file(newer + "/noi.txt", mark + read_file(newer + "/noi.txt"))
   try write_file(newer + "/main.na", mark + "fn main()\n  let a = 1\n  print(\"Hi!\")\n")
-  try noi_says(t, newer, ["run"], 0, "Running the app (Noira 0.2.5)\n1 warning, which `noi check` shows\nHi!\n")
-  # A project that moves to it.
-  try noi_says(t, tested, ["add", "sha256", "0.0.19"], 0, "added sha256 0.0.19")
-  try noi_says(t, tested, ["add", "noira", "0.2.5"], 0, "sha256 0.0.19 doesn't work with this Noira. `noi add github.com/Noiraverse/Noi/libraries/sha256.na`")
-  try noi_says(t, tested, ["fix"], 0, "without its first line")
-  try noi_says(t, tested, ["check", "main.na"], 0, "main.na: ok")
+  try noi_says(t, newer, ["run"], 0, "Running the app (Noira " + newest + ")\n1 warning, which `noi check` shows\nHi!\n")
 
   try write_file(modern_folder + "/more.na", "noira 2\nfn test_more()\n  print(\"\")\n")
   try noi_says(t, modern_folder, ["check"], 0, "Noira 0.1.36 can't run tests such as those of more.na.")
@@ -265,6 +261,29 @@ fn main()
   print(text(t.count - t.failed) + " of " + text(t.count) + " passed")
   if t.failed > 0
     exit(1)
+
+# A project with Noira 0.1.76, which then moves to 0.2.5.
+fn test_older(t: Tests) or mistake
+  let tested = project(t, "tested")
+  try noi_says(t, tested, ["new", "app", ".", "0.1.76"], 0, "made noi.txt with Noira 0.1.76")
+  try noi_says(t, tested, ["check"], 0, "main.na: ok")
+  try write_file(tested + "/twice.na", "noira 2\nfn twice(a: int) -> int\n  return a * 2\n\nfn test_twice()\n  expect(twice(2) == 4)\n")
+  try write_file(tested + "/more_test.na", "noira 2\nuse twice\n\nfn test_more()\n  expect(twice(3) == 6)\n")
+  # Both files at once, because one uses the other.
+  try noi_says(t, tested, ["check"], 0, "Testing more_test.na\n2 tests passed.")
+  try write_file(tested + "/more_test.na", "noira 2\nuse twice\n\nfn test_more()\n  expect(twice(3) == 7)\n")
+  try noi_says(t, tested, ["check"], 1, "more_test.na:5:3: expected 7, but got 6.")
+  try noi_says(t, tested, ["check", "twice.na"], 0, "1 test passed.")
+  try write_file(tested + "/old.na", "noira 2\nfn main()\n  print(read_file(\"noi.txt\"))\n")
+  try noi_says(t, tested, ["fix", "old.na"], 0, "try read_file")
+  try noi_says(t, tested, ["guide"], 0, "or mistake")
+  try noi_says(t, tested, ["new", "lib", "greeting", "0.1.76"], 0, "made greeting/noi.txt")
+  try noi_says(t, tested + "/greeting", ["check"], 0, "Testing libraries/greeting.na\n1 test passed.")
+  # A project that moves to it.
+  try noi_says(t, tested, ["add", "sha256", "0.0.19"], 0, "added sha256 0.0.19")
+  try noi_says(t, tested, ["add", "noira", "0.2.5"], 0, "sha256 0.0.19 doesn't work with this Noira. `noi add github.com/Noiraverse/Noi/libraries/sha256.na`")
+  try noi_says(t, tested, ["fix"], 0, "without its first line")
+  try noi_says(t, tested, ["check", "main.na"], 0, "main.na: ok")
 
 fn project(t: Tests, name: text) -> text
   let folder = t.folder + "/" + name
