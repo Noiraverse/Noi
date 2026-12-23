@@ -18,13 +18,13 @@ curl.exe -fLo "$env:LOCALAPPDATA\Microsoft\WindowsApps\noi.exe" https://github.c
 
 You can also download [noi.exe](https://github.com/Noiraverse/Noi/releases/latest/download/noi.exe) and double-click it. It asks before it installs itself.
 
-On Linux with an Intel or AMD processor. For a 64-bit ARM processor, write `noi-linux-arm` in place of the last `noi` in the web address:
+On Linux with an Intel or AMD processor:
 
 ```
-if [ "$(uname)" = Linux ]; then sudo curl -fL --create-dirs -o /usr/local/bin/noi https://github.com/Noiraverse/Noi/releases/latest/download/noi && sudo chmod +x /usr/local/bin/noi; else echo "Noi for Macs is paused. This line is only for Linux."; fi
+if [ "$(uname -sm)" = "Linux x86_64" ]; then sudo curl -fL --create-dirs -o /usr/local/bin/noi https://github.com/Noiraverse/Noi/releases/latest/download/noi && sudo chmod +x /usr/local/bin/noi; else echo "Noi for Macs and for ARM processors is paused for now."; fi
 ```
 
-Noi for Macs is paused for now, so new versions have no file for them and aren't tested there. The last version with files for Macs is [0.0.13](https://github.com/Noiraverse/Noi/releases/tag/v0.0.13).
+Noi for Macs and for Linux on ARM processors is paused for now, so new versions have no files for them and aren't tested there. The last version with files for them is [0.0.13](https://github.com/Noiraverse/Noi/releases/tag/v0.0.13).
 
 Run the same line again to get a newer Noi. To remove it, delete that file and the folder with its downloads, `%LOCALAPPDATA%\noi` on Windows or `~/.noi` on Linux. Noi keeps each download there once for all projects.
 
@@ -102,7 +102,7 @@ noira 0.1.53
   windows 29deab403f94fe881771144a2eb1b1686ee761fcd2b9acad34d3929ab09bc6f0
   linux e7d99ec82350d120b99c055af194583254b2c0273c4a84b88e72b4d7a7521de5
 kind app
-use sha256 0.0.15 from github.com/Noiraverse/Noi/libraries/sha256.na sha256 5d4300623eb27677feb263709f4b93407937524d91dc002eb4cc27822f0e7687
+use sha256 0.0.16 from github.com/Noiraverse/Noi/libraries/sha256.na sha256 5d4300623eb27677feb263709f4b93407937524d91dc002eb4cc27822f0e7687
 ```
 
 Every version is exact, and nothing updates by itself. The long numbers are SHA-256 fingerprints. Noi writes one for each system that has this Noira. If a download has another fingerprint, Noi says so and doesn't use it.

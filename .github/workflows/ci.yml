@@ -1,4 +1,4 @@
-# Builds Noi with the Noira that `noi.txt` names and tests it on Windows and Linux. Macs are paused for now.
+# Builds Noi with the Noira that `noi.txt` names and tests it on Windows and Linux. Macs and ARM processors are paused for now.
 name: CI
 
 on:
@@ -19,7 +19,6 @@ jobs:
         include:
           - { system: windows, os: windows-latest, file: noira.exe }
           - { system: linux, os: ubuntu-latest, file: noira }
-          - { system: linux-arm, os: ubuntu-24.04-arm, file: noira-linux-arm }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     defaults:
@@ -64,7 +63,6 @@ jobs:
         if: runner.os != 'Windows'
         run: |
           line=$(grep '^if .*releases/latest/download/noi ' README.md)
-          if [ ${{ matrix.system }} = linux-arm ]; then line=${line/download\/noi /download/noi-linux-arm }; fi
           echo "$line"
           bash -ec "$line"
           cd "$RUNNER_TEMP"
