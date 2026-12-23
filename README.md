@@ -2,7 +2,7 @@
 
 # Noi
 
-An open-source, AI-first package and environment manager for games, made for [Noira](https://github.com/Noiraverse/Noira) and inspired by conda and Cargo. Designed for exact versions, zero activation and the same build on every computer.
+An open-source, AI-first package and environment manager for programs, libraries and games, made for [Noira](https://github.com/Noiraverse/Noira) and inspired by conda and Cargo. Designed for exact versions, zero activation and the same build on every computer.
 
 Noi is written in Noira.
 
@@ -90,7 +90,7 @@ noira 0.1.53
   windows 29deab403f94fe881771144a2eb1b1686ee761fcd2b9acad34d3929ab09bc6f0
   linux e7d99ec82350d120b99c055af194583254b2c0273c4a84b88e72b4d7a7521de5
 kind app
-use sha256 0.0.12 from github.com/Noiraverse/Noi/libraries/sha256.na sha256 5d4300623eb27677feb263709f4b93407937524d91dc002eb4cc27822f0e7687
+use sha256 0.0.13 from github.com/Noiraverse/Noi/libraries/sha256.na sha256 5d4300623eb27677feb263709f4b93407937524d91dc002eb4cc27822f0e7687
 ```
 
 Every version is exact, and nothing updates by itself. The long numbers are SHA-256 fingerprints. Noi writes one for each system that has this Noira. If a download has another fingerprint, Noi says so and doesn't use it.
