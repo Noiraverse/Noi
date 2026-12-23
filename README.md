@@ -18,25 +18,19 @@ curl.exe -fLo "$env:LOCALAPPDATA\Microsoft\WindowsApps\noi.exe" https://github.c
 
 You can also download [noi.exe](https://github.com/Noiraverse/Noi/releases/latest/download/noi.exe) and double-click it. It asks before it installs itself.
 
-On Linux with an Intel or AMD processor. For a 64-bit ARM processor, end the web address with `noi-linux-arm`:
+On Linux with an Intel or AMD processor. For a 64-bit ARM processor, write `noi-linux-arm` in place of the last `noi` in the web address:
 
 ```
-sudo curl -fL --create-dirs -o /usr/local/bin/noi https://github.com/Noiraverse/Noi/releases/latest/download/noi && sudo chmod +x /usr/local/bin/noi
+if [ "$(uname)" = Linux ]; then sudo curl -fL --create-dirs -o /usr/local/bin/noi https://github.com/Noiraverse/Noi/releases/latest/download/noi && sudo chmod +x /usr/local/bin/noi; else echo "Noi for Macs is paused. This line is only for Linux."; fi
 ```
 
-On a Mac with an Apple processor:
+Noi for Macs is paused for now, so new versions have no file for them and aren't tested there. The last version with files for Macs is [0.0.13](https://github.com/Noiraverse/Noi/releases/tag/v0.0.13).
 
-```
-if [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ]; then sudo curl -fL --create-dirs -o /usr/local/bin/noi https://github.com/Noiraverse/Noi/releases/latest/download/noi-mac && sudo chmod +x /usr/local/bin/noi; else echo "Noi doesn't support Macs with an Intel processor."; fi
-```
+Run the same line again to get a newer Noi. To remove it, delete that file and the folder with its downloads, `%LOCALAPPDATA%\noi` on Windows or `~/.noi` on Linux. Noi keeps each download there once for all projects.
 
-Macs with an Intel processor aren't supported. The last version for them is [0.0.13](https://github.com/Noiraverse/Noi/releases/tag/v0.0.13).
+To build Noi yourself, get [Noira 0.1.53](https://github.com/Noiraverse/Noira/releases/tag/compiler-v0.1.53), clone this repository and run `noira build main.na --out noi.exe` in it. On Linux, leave out `.exe`.
 
-Run the same line again to get a newer Noi. To remove it, delete that file and the folder with its downloads, `%LOCALAPPDATA%\noi` on Windows or `~/.noi` on Linux and Macs. Noi keeps each download there once for all projects.
-
-To build Noi yourself, get [Noira 0.1.53](https://github.com/Noiraverse/Noira/releases/tag/compiler-v0.1.53), clone this repository and run `noira build main.na --out noi.exe` in it. On Linux and Macs, leave out `.exe`.
-
-Noi downloads with `curl`, which Windows and macOS already have. It looks for it in Windows' `System32` folder, or in `/usr/bin` on Linux and Macs.
+Noi downloads with `curl`, which Windows already has. It looks for it in Windows' `System32` folder, or in `/usr/bin` on Linux.
 
 ## What it looks like
 
@@ -108,7 +102,7 @@ noira 0.1.53
   windows 29deab403f94fe881771144a2eb1b1686ee761fcd2b9acad34d3929ab09bc6f0
   linux e7d99ec82350d120b99c055af194583254b2c0273c4a84b88e72b4d7a7521de5
 kind app
-use sha256 0.0.14 from github.com/Noiraverse/Noi/libraries/sha256.na sha256 5d4300623eb27677feb263709f4b93407937524d91dc002eb4cc27822f0e7687
+use sha256 0.0.15 from github.com/Noiraverse/Noi/libraries/sha256.na sha256 5d4300623eb27677feb263709f4b93407937524d91dc002eb4cc27822f0e7687
 ```
 
 Every version is exact, and nothing updates by itself. The long numbers are SHA-256 fingerprints. Noi writes one for each system that has this Noira. If a download has another fingerprint, Noi says so and doesn't use it.
@@ -174,11 +168,11 @@ If a library uses others, `noi add` gets those too. It reads their exact version
 noira build tests/all.na --out all.exe
 ```
 
-Then run `all.exe` with the full path of `noi.exe` and of a new folder. The tests need the internet. GitHub runs them on Windows, Linux and macOS for every change.
+Then run `all.exe` with the full path of `noi.exe` and of a new folder. The tests need the internet. GitHub runs them on Windows and Linux for every change.
 
 ## What's next
 
-1. Outside libraries such as SDL3 on Linux and Macs.
+1. Outside libraries such as SDL3 on Linux.
 2. `noi check` also runs the tests of your project.
 
 ## Sponsor
