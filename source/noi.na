@@ -313,25 +313,28 @@ fn closest(name: text, names: [text]) -> text
       best = other
   return best
 
-# How many letters have to be added, left out or replaced to turn one word into the other.
+# How many letters have to be added, left out, replaced or swapped with the next one to turn one word into the other.
 fn changes(from: text, to: text) -> int
-  let row: [int] = []
-  for i in 0..length(to) + 1
-    push(row, i)
+  let older: [int] = []
+  let old: [int] = []
+  for k in 0..length(to) + 1
+    push(old, k)
   for i in 0..length(from)
-    let before = row[0]
-    row[0] = i + 1
+    let row = [i + 1]
     for k in 0..length(to)
-      let count = before
+      let count = old[k]
       if from[i] != to[k]
         count += 1
-      before = row[k + 1]
       if row[k] + 1 < count
         count = row[k] + 1
-      if before + 1 < count
-        count = before + 1
-      row[k + 1] = count
-  return row[length(to)]
+      if old[k + 1] + 1 < count
+        count = old[k + 1] + 1
+      if i > 0 and k > 0 and from[i] == to[k - 1] and from[i - 1] == to[k] and older[k - 1] + 1 < count
+        count = older[k - 1] + 1
+      push(row, count)
+    older = old
+    old = row
+  return old[length(to)]
 
 # The name of the library at an address, or "" when it isn't one. `noi.txt` can come from anyone and the name becomes a
 # file, so nothing else gets through.
