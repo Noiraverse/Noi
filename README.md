@@ -123,7 +123,7 @@ The libraries are ordinary files in `libraries`, next to `main.na`, because that
 |---|---|
 | [sha256](https://github.com/Noiraverse/Noi/blob/main/libraries/sha256.na) | `sha256.of(text)` gives the SHA-256 of a text or a file's content |
 | [bench](https://github.com/Noiraverse/Noi/blob/main/libraries/bench.na) | Times parts of a program in turns and compares them. The file begins with an example |
-| [noice](https://github.com/Noiraverse/Noice) | Windows, buttons, text boxes and more for apps. Windows only so far, and it gets SDL3 too |
+| [noice](https://github.com/Noiraverse/Noice) | Windows, buttons, text boxes and more for apps, on Windows and Linux. On Windows it gets SDL3 too. On Linux, install that yourself, on Ubuntu 26.04 with `sudo apt install libsdl3-0` |
 
 Small official libraries are in [libraries/](https://github.com/Noiraverse/Noi/tree/main/libraries) in this repository and have the same version numbers as Noi. Larger ones have a repository of their own.
 
