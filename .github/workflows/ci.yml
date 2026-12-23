@@ -32,26 +32,25 @@ jobs:
       - name: Check the list of libraries
         run: |
           awk '/^#/ || !NF { next }
-            { n = split($3, part, "/"); ours = $3 ~ "^github.com/kynthesis/" }
+            { n = split($3, part, "/"); ours = $3 ~ "^github.com/Noiraverse/" }
             NF != 3 || part[1] != "github.com" || seen[$1]++ { bad = 1 }
             $2 == "lib" && (n < 4 || part[n] != $1 ".na") { bad = 1 }
             $2 != "lib" && !(ours && ($2 == "tool" || $2 == "soon")) { bad = 1 }
             $1 ~ /^(noi|noice|noir|noira|noirengine)$/ && !ours { bad = 1 }
             bad { print "wrong line: " $0; exit 1 }' packages.txt
-          # Noi has its own copy, because Noira only finds libraries in the same folder.
-          cmp source/sha256.na libraries/sha256.na
       - name: Get Noira
         run: |
           mkdir build
           version=$(sed -n 's/^noira //p' noi.txt)
           hash=$(sed -n 's/^  ${{ matrix.system }} //p' noi.txt)
-          curl --fail --silent --show-error --location --output build/noira.exe "https://github.com/kynthesis/Noira/releases/download/compiler-v$version/${{ matrix.file }}"
+          curl --fail --silent --show-error --location --output build/noira.exe "https://github.com/Noiraverse/Noira/releases/download/compiler-v$version/${{ matrix.file }}"
           test "$(openssl dgst -sha256 -r build/noira.exe | cut -c1-64)" = "$hash"
           chmod +x build/noira.exe
-      - run: build/noira.exe build source/noi.na --out build/noi.exe
+      - run: build/noira.exe build main.na --out build/noi.exe
       - run: build/noira.exe build tests/all.na --out build/all.exe
+      - run: build/noira.exe build libraries_test.na --out build/libraries.exe && build/libraries.exe
       # Every system makes the same bytes, so a release can be compared with this.
-      - run: build/noira.exe build source/noi.na --out build/release.exe --for ${{ matrix.system }}
+      - run: build/noira.exe build main.na --out build/release.exe --for ${{ matrix.system }}
       - run: cmp build/noi.exe build/release.exe && openssl dgst -sha256 -r build/release.exe
       - name: Test
         run: |
@@ -60,5 +59,5 @@ jobs:
           build/all.exe "$here/build/noi.exe" "$here/build/tests"
       - name: Build Noi with itself
         run: |
-          build/noi.exe build source/noi.na --out build/again.exe
+          build/noi.exe build main.na --out build/again.exe
           cmp build/noi.exe build/again.exe

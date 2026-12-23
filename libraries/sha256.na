@@ -1,11 +1,11 @@
-noira 1
+noira 2
 # SHA-256, a hash of 32 bytes: https://csrc.nist.gov/pubs/fips/180-4/upd1/final
 
 # The hash of a text or a file's content, as 64 small letters and digits.
-fn sha256(bytes: text) -> text
+fn of(bytes: text) -> text
   let digits = "0123456789abcdef"
   let out: [int] = []
-  for byte in sha256_bytes(bytes)
+  for byte in bytes_of(bytes)
     push(out, digits[byte / 16])
     push(out, digits[byte % 16])
   return from_bytes(out)
@@ -45,7 +45,7 @@ fn hash_numbers() -> [int]
   return out
 
 # The same as numbers from 0 to 255.
-fn sha256_bytes(bytes: text) -> [int]
+fn bytes_of(bytes: text) -> [int]
   let add_in = hash_numbers()
   let state = [1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225]
   let w: [int] = []

@@ -1,20 +1,23 @@
-usage: noi new app NAME [VERSION]
+usage: noi new app|lib|game NAME [VERSION]
        noi add NAME [VERSION]
        noi get
        noi run|check|build|components ...
        noi version
 
-new    Makes a new app in a new folder NAME, or in this folder if NAME is a dot. It gets the newest Noira, or the version
-       you give.
-add    Gets a library for programs and writes its version into `noi.txt`. NAME is a short name such as `sha256`, or a
-       file on GitHub such as github.com/kynthesis/Noi/libraries/sha256.na. `use sha256` then finds it. Without a version
-       it takes the newest one. Adding a library again changes its version, and `noi add noira` changes the project's
-       Noira.
+new    Makes an app, a library for other projects, or a game for NoirEngine in a new folder NAME. An app or a game can also
+       go into this folder, if NAME is a dot. It gets the newest Noira, or NoirEngine for a game, or the version you give.
+add    Gets a library and writes its version into `noi.txt`. NAME is a short name such as `sha256`, or a
+       file on GitHub such as github.com/Noiraverse/Noi/libraries/sha256.na. It goes into the folder `libraries`, where
+       `use sha256` finds it, together with the libraries that it needs. Without a version it takes the newest one.
+       Adding a library again changes its version.
+       `noi add noira` changes the project's Noira, and `noi add noirengine` a game's NoirEngine.
 get    Gets everything that `noi.txt` names and that isn't here yet.
-run    Builds the app and starts it. Without a file it takes `main.na`. The other words go to the app.
+run    Builds the app and starts it. Without a file it takes `main.na`. The other words go to the app. A game is played by
+       NoirEngine, which gets the words.
 
-check, build and components start the project's Noira with these words, for example `noi build main.na`, and so does run
-for a game. They get what is missing first. Without a file they take `main.na` too, except components.
+check, build and components start the project's Noira with these words, for example `noi build main.na`. They get
+what is missing first. Without a file they take `main.na` too, except components. For a game, build makes the folder
+`dist` to give to people, or `dist-web` with --web.
 
 Exits with 1 when something is wrong and 2 when it doesn't know the words. After that it is the exit code of Noira or of
 the app.

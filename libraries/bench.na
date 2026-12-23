@@ -1,0 +1,111 @@
+noira 2
+# Times parts of a program in turns and compares them. Without turns, a computer that gets slower for a while makes
+# only one of them look slow.
+#
+#   let b = bench.of(["with +", "with join"], 30)
+#   while bench.next(b)
+#     if b.part == 0
+#       with_plus()
+#     else
+#       with_join()
+#   print(bench.table(b))
+#
+# That gives a line for each part, with the median of its times, the middle half of them, and how it compares with the
+# first part. `b.times[1]` has all times of the second part, in microseconds and in the order they were taken.
+record Bench names:[text] times:[[int]] turns=0 turn=0 done=0 part=-1 start=0
+
+# `turns` is how often each part runs. Each runs once more before that, which doesn't count, because the first time is
+# often slower. 20 or more turns give steady numbers.
+fn of(names: [text], turns: int) -> Bench
+  if length(names) == 0 or turns < 1
+    print_error("bench needs a name for each part, and at least 1 turn")
+    exit(1)
+  let times: [[int]] = []
+  for name in names
+    push(times, [])
+  return Bench(names=copy(names), times=times, turns=turns)
+
+# Notes the time of the part that just ran, and says which one is next in `b.part`. It is false when all are done.
+fn next(b: Bench) -> bool
+  let now = clock()
+  let count = length(b.names)
+  if b.part >= 0
+    if b.turn > 0
+      push(b.times[b.part], now - b.start)
+    b.done += 1
+    if b.done == count
+      b.done = 0
+      b.turn += 1
+  if b.turn > b.turns
+    b.part = -1
+    return false
+  # Every second turn goes backwards, so that no part always runs after the same one.
+  b.part = b.done
+  if b.turn % 2 == 1
+    b.part = count - 1 - b.done
+  b.start = clock()
+  return true
+
+fn table(b: Bench) -> text
+  let rows = [["", "median", "middle half", "compared"]]
+  let short = false
+  let first = median(b.times[0])
+  for i in 0..length(b.names)
+    let times = sorted(b.times[i])
+    let middle = median(times)
+    let quarter = length(times) / 4
+    let half = ms(times[quarter]) + " to " + ms(times[length(times) - 1 - quarter]) + " ms"
+    let compared = "-"
+    if first > 0
+      compared = decimals((middle * 100 + first / 2) / first, 2) + "x"
+    push(rows, [b.names[i], ms(middle) + " ms", half, compared])
+    if middle < 100
+      short = true
+  let widths = [0, 0, 0, 0]
+  for row in rows
+    for i in 0..4
+      if length(row[i]) > widths[i]
+        widths[i] = length(row[i])
+  let lines: [text] = []
+  for row in rows
+    let line = row[0] + spaces(widths[0] - length(row[0]))
+    for i in 1..4
+      line += "  " + spaces(widths[i] - length(row[i])) + row[i]
+    push(lines, line)
+  if short
+    push(lines, "A part took less than 0.1 ms, which is too short to time well. Let it do its work more often.")
+  return join(lines, "\n")
+
+# The time in the middle, or the average of the two in the middle.
+fn median(times: [int]) -> int
+  let in_order = sorted(times)
+  let count = length(in_order)
+  return (in_order[(count - 1) / 2] + in_order[count / 2]) / 2
+
+fn sorted(times: [int]) -> [int]
+  let out: [int] = []
+  for time in times
+    push(out, time)
+    let at = length(out) - 1
+    while at > 0 and out[at - 1] > time
+      out[at] = out[at - 1]
+      at -= 1
+    out[at] = time
+  return out
+
+fn ms(time: int) -> text
+  return decimals(time, 3)
+
+# 1234 with 2 decimals is 12.34.
+fn decimals(n: int, decimals: int) -> text
+  let out = text(n)
+  while length(out) <= decimals
+    out = "0" + out
+  let point = length(out) - decimals
+  return slice(out, 0, point) + "." + slice(out, point, length(out))
+
+fn spaces(count: int) -> text
+  let out = ""
+  while length(out) < count
+    out += " "
+  return out

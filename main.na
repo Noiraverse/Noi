@@ -1,0 +1,1197 @@
+noira 2
+# Noi gets the Noira and the libraries that a project names in its `noi.txt`, and always exactly the same ones.
+use sha256
+
+# A line of `noi.txt`: `use sha256 0.0.5 from github.com/Noiraverse/Noi/libraries/sha256.na sha256 HASH`. `line` is its place.
+# A library made of several files has `with pixel.na letters.txt` before `sha256`, and those are its `files`.
+record Library name="" version="" address="" files:[text] hash="" line=0
+
+# A library for the system that isn't in Noira: `library SDL3 3.4.22`, and below it a line for each system, such as
+#   windows HASH SDL3.dll LICENSE.txt as SDL3-license.txt from https://example.com/SDL3.zip
+# HASH is the archive's. Those lines are in `rows`, and their places in `lines`.
+record Outside name="" version="" line=0 rows:[text] lines:[int]
+
+# What the author of a library made of several files writes in its own `noi.txt`: `files libraries/noice: noice.na pixel.na`.
+record Shared folder="" files:[text]
+
+# `hash` is the fingerprint of the Noira for this system, or "" without one. `first` is the place of the line that names
+# the Noira, and `hashes` are those of the fingerprints for all systems. `kind` is "" in a project without a line for it.
+# A game also has an `engine`, the version of NoirEngine, with its own fingerprint and place.
+record Project lines:[text] kind="" version="" hash="" first=0 hashes:[int] engine="" engine_hash="" engine_first=-1 libraries:[Library] outsides:[Outside] shared:[Shared]
+
+fn main()
+  let words = args()
+  let count = length(words)
+  let what = "help"
+  if count > 0
+    what = words[0]
+  if count < 2 and has(["help", "--help", "-h"], what)
+    print(without_end(embed("source/usage.txt")))
+  else if count == 1 and has(["version", "--version", "-V"], what)
+    print("noi " + without_end(embed("source/version.txt")))
+  else if what == "new"
+    make_project(slice(words, 1, count))
+  else if what == "add" and (count == 2 or count == 3)
+    add(words[1], word_at(words, 2))
+  else if what == "get" and count == 1
+    let project = read_project()
+    get(project)
+    if project.kind == "game"
+      get_engine(project)
+  else if what == "run"
+    exit(run_project(slice(words, 1, count)))
+  else if has(["check", "build", "components"], what)
+    let project = read_project()
+    if what == "build" and project.kind == "game"
+      build_game(project, slice(words, 1, count))
+      return
+    let noira_program = get(project)
+    if count > 1 and what != "check"
+      right_place(project, words[1])
+    if what == "check"
+      say(project, "Checking")
+    else if what == "build"
+      say(project, "Building")
+    if what == "build" and length(project.outsides) > 0
+      let out = built(noira_program, words)
+      let system = this_system()
+      for i in 1..count - 1
+        if words[i] == "--for"
+          system = words[i + 1]
+      put_outsides(project, out[length(out) - 2], system)
+      print(without_end(join(out, "\n")))
+      return
+    exit(exit_code(start(noira_program, words, "", "")))
+  else if has(commands(), what)
+    print_error("`noi " + what + "` doesn't work with these words. This is what Noi knows:\n\n" + without_end(embed("source/usage.txt")))
+    exit(2)
+  else
+    print_error("there is no command `" + what + "`. " + or_else(closest(what, commands()), "`noi help` lists them."))
+    exit(2)
+
+fn commands() -> [text]
+  return ["new", "add", "get", "run", "check", "build", "components", "help", "version"]
+
+# What someone probably wanted to write, or `other` when nothing is close.
+fn or_else(name: text, other: text) -> text
+  if name == ""
+    return other
+  return "Did you mean `" + name + "`?"
+
+fn stop(why: text)
+  print_error(why)
+  exit(1)
+
+# Projects
+
+# `words` are what comes after `noi new`: the kind, a name and maybe a version.
+fn make_project(words: [text])
+  let count = length(words)
+  if count < 2 or count > 3 or not has(["app", "game", "lib", "library"], words[0])
+    print_error("Say what to make:\n  noi new app NAME    an app\n  noi new game NAME   a game for NoirEngine\n  noi new lib NAME    a library for other projects\nIt comes into a new folder NAME, or an app or a game into this folder if NAME is a dot.")
+    exit(2)
+  let kind = words[0]
+  if kind == "library"
+    kind = "lib"
+  let name = words[1]
+  if kind == "lib" and (not is_name(name) or is_ours(name))
+    stop("a library's name has small letters, digits and _, begins with a letter and isn't the name of one of our own tools")
+  let folder = ""
+  if name != "."
+    if not is_folder_name(name)
+      stop("a project's name has only letters, digits, - and _")
+    folder = name + "/"
+  if exists(folder + "noi.txt")
+    stop("there is already a " + folder + "noi.txt, so this is a project. `noi run` starts it from its folder.")
+  let made = ""
+  if kind == "app"
+    made = make_app(name, folder, word_at(words, 2))
+  else if kind == "lib"
+    made = make_lib(name, folder, word_at(words, 2))
+  else
+    made = make_game(name, folder, word_at(words, 2))
+  print("made " + folder + "noi.txt with " + made)
+  if folder == ""
+    print("start the " + kind + ": noi run")
+  else
+    print("start the " + kind + ": cd " + name + ", then noi run")
+
+# These leave alone what is there already, and say which versions they took.
+fn make_app(name: text, folder: text, asked_version: text) -> text
+  let lines = noira_lines(asked_version)
+  let version = words_of(lines[0])[1]
+  if folder != "" and not create_folder(name)
+    stop("can't make the folder " + name)
+  if main_file(folder) == ""
+    write_file(folder + "main.na", first_line(version) + "\n\nfn main()\n  print(\"Hello!\")\n")
+  if not exists(folder + ".gitignore")
+    write_file(folder + ".gitignore", "build/\n")
+  write_agents(folder, embed("source/agents.md"), version, name)
+  write_file(folder + "noi.txt", join(lines, "\n") + "\nkind app\n")
+  return "Noira " + version
+
+fn make_lib(name: text, folder: text, asked_version: text) -> text
+  let lines = noira_lines(asked_version)
+  let version = words_of(lines[0])[1]
+  can_use_libraries(version)
+  if not create_folder(folder + "libraries")
+    stop("can't make the folder " + folder + "libraries")
+  let file = folder + library_file(name)
+  if not exists(file)
+    write_file(file, first_line(version) + "\n# " + name + ", a library.\n\nfn hello(who: text) -> text\n  return \"Hello, \" + who + \"!\"\n")
+  if main_file(folder) == ""
+    write_file(folder + "main.na", first_line(version) + "\n# Shows and tests the library. People who add " + name + " don't get this file.\nuse " + name + "\n\nfn main()\n  print(" + name + ".hello(\"you\"))\n")
+  if not exists(folder + ".gitignore")
+    write_file(folder + ".gitignore", "build/\n")
+  write_agents(folder, embed("source/agents-lib.md"), version, name)
+  write_file(folder + "noi.txt", join(lines, "\n") + "\nkind lib\n")
+  return "Noira " + version
+
+# Older ones only know `noira 1`.
+fn first_line(version: text) -> text
+  if is_newer("0.1.30", version)
+    return "noira 1"
+  return "noira 2"
+
+fn make_game(name: text, folder: text, asked_version: text) -> text
+  if folder == "" and not exists("main.scene")
+    stop("there is no main.scene in this folder. `noi new game NAME` makes a new game in a folder of its own.")
+  let lines = engine_lines(asked_version)
+  push(lines, "kind game")
+  push(lines, "")
+  let project = project_of(copy(lines), "noi.txt")
+  let version = project.engine
+  get(project)
+  let engine = get_engine(project)
+  if folder != "" and not exists(folder + "main.scene")
+    # NoirEngine's own words would name its command, so they are only shown when something is wrong.
+    let said = kept_folder() + "said-" + text(clock())
+    let code = exit_code(start(engine, ["new", name, "--noira"], "", said))
+    let out = read_file(said)
+    delete_file(said)
+    if code != 0
+      print_error(without_end(out))
+      exit(1)
+  write_agents(folder, embed("source/agents-game.md"), version, name)
+  write_file(folder + "noi.txt", join(lines, "\n"))
+  return "NoirEngine " + version + " and Noira " + project.version
+
+fn write_agents(folder: text, words: text, version: text, name: text)
+  if not exists(folder + "AGENTS.md")
+    write_file(folder + "AGENTS.md", join(split_at(join(split_at(join(split_at(words, "FIRST_LINE"), first_line(version)), "VERSION"), version), "NAME"), name))
+
+# The lines of `noi.txt` for a NoirEngine and the Noira that it was tested with. Its release has both as small files, so
+# that nobody has to download the programs for all systems.
+fn engine_lines(asked_version: text) -> [text]
+  let versions = chosen_versions(asked_version, our_home() + "/NoirEngine", "v")
+  for version in versions
+    let lines = engine_lines_of(version)
+    if length(lines) > 0
+      say_older("NoirEngine", versions[0], version)
+      return lines
+  stop("there are no files that Noi can use for NoirEngine " + join(versions, ", ") + " in " + engine_release(versions[0]))
+  return versions
+
+# Nothing when a file is missing.
+fn engine_lines_of(version: text) -> [text]
+  let lines: [text] = []
+  for name in ["noira", "noirengine"]
+    let address = engine_release(version) + name + ".txt"
+    let content = download(address)
+    if content == ""
+      let nothing: [text] = []
+      return nothing
+    let part = lines_of(content)
+    let head = words_of(part[0])
+    if length(head) != 2 or head[0] != name or not is_version(head[1]) or name == "noirengine" and head[1] != version
+      stop(address + " doesn't begin with a line such as `" + name + " 1.2.0`")
+    push(lines, name + " " + head[1])
+    for i in 1..length(part)
+      let words = words_of(part[i])
+      if length(words) == 2 and is_name(join(split(words[0], 45), "")) and is_hash(words[1])
+        push(lines, "  " + words[0] + " " + words[1])
+      else if length(words) > 0
+        stop(address + " has a line that Noi doesn't know: " + part[i])
+  return lines
+
+# The lines of `noi.txt` for a Noira. This also gets the one for this system.
+fn noira_lines(asked_version: text) -> [text]
+  let versions = chosen_versions(asked_version, our_home() + "/Noira", "compiler-v")
+  for version in versions
+    let lines = noira_lines_of(version)
+    if length(lines) > 0
+      say_older("Noira", versions[0], version)
+      return lines
+  stop("there is no Noira " + join(versions, ", ") + " for " + this_system())
+  return versions
+
+# Nothing when there is none for this system.
+fn noira_lines_of(version: text) -> [text]
+  let lines = ["noira " + version]
+  let found = false
+  # The fingerprints for all systems, so that the project also works for people with another one.
+  for system in ["windows", "linux", "linux-arm", "mac", "mac-intel"]
+    let program = download(noira_address(version, system))
+    if program != ""
+      let hash = sha256.of(program)
+      push(lines, "  " + system + " " + hash)
+      if system == this_system()
+        found = true
+        keep(kept_noira(version, hash), program)
+  if not found
+    let nothing: [text] = []
+    return nothing
+  return lines
+
+fn say_older(name: text, newest: text, version: text)
+  if newest != version
+    print_error(name + " " + newest + " has no files to download, so this takes " + version)
+
+# Starts the project's app or game. `words` are what comes after `noi run`: `[file] [words for it]`.
+fn run_project(words: [text]) -> int
+  let project = read_project()
+  let noira_program = get(project)
+  if project.kind == "game"
+    let engine = get_engine(project)
+    say(project, "Running")
+    let for_engine = ["run", "--scene", "."]
+    for word in words
+      push(for_engine, word)
+    return exit_code(start(engine, for_engine, "", ""))
+  say(project, "Running")
+  let file = main_file("")
+  let given = copy(words)
+  if length(words) > 0 and (ends(words[0], ".na") or ends(words[0], ".noi") or ends(words[0], ".noira"))
+    file = words[0]
+    given = slice(words, 1, length(words))
+    right_place(project, file)
+  # Noira runs games itself, and says what is wrong when there is no file.
+  if file == "" or not can_read(file) or not is_app(file)
+    let whole_command = ["run"]
+    for word in words
+      push(whole_command, word)
+    return exit_code(start(noira_program, whole_command, "", ""))
+  let out = built(noira_program, ["build", file])
+  let program = out[length(out) - 2]
+  put_outsides(project, program, this_system())
+  return exit_code(start(program, given, "", ""))
+
+# Makes a folder with the game to give to people. `words` are `--web` and `--out DIR`.
+fn build_game(project: Project, words: [text])
+  if has(words, "--android")
+    stop("Noi can't build games for Android, because that needs Rust and NoirEngine's source. https://github.com/" + our_home() + "/NoirEngine/blob/main/docs/guide.md says how. `noi build` makes the game for this system, and `noi build --web` for browsers.")
+  for i in 0..length(words)
+    if words[i] != "--web" and (words[i] != "--out" or i + 1 == length(words)) and (i == 0 or words[i - 1] != "--out")
+      print_error("`noi build " + join(words, " ") + "` doesn't work for a game. It knows `--web` and `--out FOLDER`.")
+      exit(2)
+  get(project)
+  let engine = get_engine(project)
+  say(project, "Building")
+  let folder = "dist"
+  if has(words, "--web")
+    folder = "dist-web"
+  let for_engine = ["export", "."]
+  for i in 0..length(words)
+    push(for_engine, words[i])
+    if i > 0 and words[i - 1] == "--out"
+      folder = words[i]
+  built(engine, for_engine)
+  print(folder)
+
+# Builds an app and gives the lines that Noira prints. The last one says where the app is, before the empty text at the end.
+fn built(noira_program: text, words: [text]) -> [text]
+  let said = kept_folder() + "said-" + text(clock())
+  let code = exit_code(start(noira_program, words, "", said))
+  let out = lines_of(read_file(said))
+  delete_file(said)
+  if code != 0
+    print_error(without_end(join(out, "\n")))
+    exit(code)
+  return out
+
+# Noira looks for libraries next to the program's first file.
+fn right_place(project: Project, file: text)
+  if length(project.libraries) > 0 and (length(split(file, 47)) > 1 or length(split(file, 92)) > 1)
+    stop(file + " can't use the project's libraries, because Noira looks for them next to a program's first file. Put it next to noi.txt.")
+
+# Says what Noi does and with which versions, apart from what the app prints.
+fn say(project: Project, doing: text)
+  let used: [text] = []
+  if project.engine != ""
+    push(used, "NoirEngine " + project.engine)
+  push(used, "Noira " + project.version)
+  for library in project.libraries
+    push(used, library.name + " " + library.version)
+  for outside in project.outsides
+    push(used, outside.name + " " + outside.version)
+  let what = project.kind
+  if what == ""
+    what = "project"
+  print_error(doing + " the " + what + " (" + join(used, ", ") + ")")
+
+# The file that Noira takes when none is named.
+fn main_file(folder: text) -> text
+  for ending in [".na", ".noi", ".noira"]
+    if exists(folder + "main" + ending)
+      return folder + "main" + ending
+  return ""
+
+# As Noira tells a program from a game.
+fn is_app(file: text) -> bool
+  for line in lines_of(read_file(file))
+    if begins(line, "fn main(")
+      return true
+  return false
+
+fn read_project() -> Project
+  if not exists("noi.txt")
+    stop("there is no noi.txt in this folder. `noi new app .` makes one.")
+  return project_of(lines_of(read_file("noi.txt")), "noi.txt")
+
+# `place` is where the lines are from, for what is wrong in them.
+fn project_of(take lines: [text], place: text) -> Project
+  let project = Project(lines=lines)
+  for i in 0..length(project.lines)
+    let words = words_of(project.lines[i])
+    let count = length(words)
+    if count == 0 or words[0][0] == 35
+      continue
+    if project.version == ""
+      if count != 2 or words[0] != "noira" or not is_version(words[1])
+        wrong_line(place, i, "the first line has to name a Noira, such as `noira 0.1.36`")
+      project.version = words[1]
+      project.first = i
+    else if count == 2 and is_hash(words[1])
+      push(project.hashes, i)
+      if words[0] == this_system() and project.engine == ""
+        project.hash = words[1]
+      else if words[0] == this_system()
+        project.engine_hash = words[1]
+    else if count == 2 and words[0] == "noirengine" and is_version(words[1]) and project.engine == ""
+      project.engine = words[1]
+      project.engine_first = i
+    else if count == 2 and words[0] == "kind"
+      if not has(["app", "game", "lib"], words[1])
+        wrong_line(place, i, "this Noi can't work with a project of the kind `" + words[1] + "`. Get the newest one from https://github.com/" + our_home() + "/Noi")
+      project.kind = words[1]
+    else if count >= 7 and words[0] == "use" and words[3] == "from" and words[count - 2] == "sha256" and (count == 7 or count > 8 and words[5] == "with")
+      let library = Library(name=words[1], version=words[2], address=words[4], hash=words[count - 1], line=i)
+      if count > 7
+        library.files = slice(words, 6, count - 2)
+      if not is_version(library.version) or not is_hash(library.hash) or name_in(library.address) != library.name or not are_files(library.name, library.files)
+        wrong_line(place, i, "this isn't a library that `noi add` wrote")
+      if index_of(project.libraries, library.name) >= 0
+        wrong_line(place, i, library.name + " is already in a line above")
+      push(project.libraries, library)
+    else if count == 3 and words[0] == "library" and is_folder_name(words[1]) and is_version(words[2])
+      if outside_of(project.outsides, words[1]) >= 0
+        wrong_line(place, i, words[1] + " is already in a line above")
+      push(project.outsides, Outside(name=words[1], version=words[2], line=i))
+    else if count > 4 and is_hash(words[1]) and length(project.outsides) > 0
+      let outside = project.outsides[length(project.outsides) - 1]
+      if length(taken(outside.name, words)) == 0
+        wrong_line(place, i, "after the fingerprint come the files to take from the archive, `from` and its https address. A text such as a license needs `as " + outside.name + "-license.txt` after it.")
+      push(outside.rows, join(words, " "))
+      push(outside.lines, i)
+    else if count > 2 and words[0] == "files" and ends(words[1], ":")
+      push(project.shared, Shared(folder=slice(words[1], 0, length(words[1]) - 1), files=slice(words, 2, count)))
+    else
+      wrong_line(place, i, "Noi doesn't know this line. If it isn't a typo, get the newest Noi from https://github.com/" + our_home() + "/Noi")
+  if project.version == ""
+    stop(place + ": the first line has to name a Noira, such as `noira 0.1.36`")
+  return project
+
+fn wrong_line(place: text, i: int, why: text)
+  stop(place + ":" + text(i + 1) + ": " + why)
+
+fn index_of(libraries: [Library], name: text) -> int
+  for i in 0..length(libraries)
+    if libraries[i].name == name
+      return i
+  return -1
+
+fn library_file(name: text) -> text
+  return "libraries/" + name + ".na"
+
+# The files of a library, with the one that programs use first.
+fn files_of(library: Library) -> [text]
+  let out = [library.name + ".na"]
+  for file in library.files
+    push(out, file)
+  return out
+
+fn folder_of(library: Library) -> text
+  if length(library.files) == 0
+    return "libraries/"
+  return "libraries/" + library.name + "/"
+
+fn make_folder_of(library: Library)
+  if not create_folder("libraries") or not create_folder(slice(folder_of(library), 0, length(folder_of(library)) - 1))
+    stop("can't make the folder " + folder_of(library))
+
+# The fingerprint of a library: that of its file, or of a list with the name and the fingerprint of each one.
+fn hash_of(library: Library, contents: [text]) -> text
+  if length(contents) == 1
+    return sha256.of(contents[0])
+  let list = ""
+  let files = files_of(library)
+  for i in 0..length(files)
+    list += files[i] + " " + sha256.of(contents[i]) + "\n"
+  return sha256.of(list)
+
+# Whether all files are here as they were published. Git may change their line ends, and that is fine.
+fn is_here(library: Library) -> bool
+  let contents: [text] = []
+  let plain: [text] = []
+  for file in files_of(library)
+    if not exists(folder_of(library) + file)
+      return false
+    push(contents, read_file(folder_of(library) + file))
+    push(plain, plain_ends(contents[length(contents) - 1]))
+  return hash_of(library, contents) == library.hash or hash_of(library, plain) == library.hash
+
+fn is_any_here(library: Library) -> bool
+  for file in files_of(library)
+    if exists(folder_of(library) + file)
+      return true
+  return false
+
+fn plain_ends(content: text) -> text
+  return join(lines_of(content), "\n")
+
+# Names for the files of a library. They come from anyone, so nothing can lead out of its folder.
+fn are_files(name: text, files: [text]) -> bool
+  for i in 0..length(files)
+    if not is_file_name(files[i]) or files[i] == name + ".na" or has(slice(files, 0, i), files[i])
+      return false
+  return true
+
+fn is_file_name(name: text) -> bool
+  for i in 0..length(name)
+    let c = name[i]
+    if not (is_small(c) or is_digit(c) or c >= 65 and c <= 90 or i > 0 and (c == 45 or c == 46 or c == 95))
+      return false
+  return name != ""
+
+fn can_use_libraries(version: text)
+  if is_newer("0.1.36", version)
+    stop("Noira " + version + " is too old for libraries, which need 0.1.36. `noi add noira` gets the newest one.")
+
+# Gets what is missing and says where the project's Noira is.
+fn get(project: Project) -> text
+  for library in project.libraries
+    can_use_libraries(project.version)
+    # Noi 0.0.11 and older put it next to `noi.txt`.
+    let old_file = library.name + ".na"
+    if exists(old_file) and not is_same(old_file, library.hash)
+      stop(old_file + " has the name of a library in noi.txt. Give it another name, or delete it if you don't need it.")
+    if exists(old_file)
+      make_folder_of(library)
+      if not exists(library_file(library.name))
+        write_file(library_file(library.name), read_file(old_file))
+      delete_file(old_file)
+      print_error("moved " + old_file + " to " + library_file(library.name) + ". Now write `" + library.name + ".` in front of its names.")
+    if is_here(library)
+      continue
+    let contents = kept_library(library)
+    let files = files_of(library)
+    for i in 0..length(files)
+      let file = folder_of(library) + files[i]
+      if exists(file) and plain_ends(read_file(file)) != plain_ends(contents[i])
+        stop(file + " is not the one of " + library.name + " " + library.version + " from noi.txt. Someone changed it. Delete it to get the right one, or give it another name to keep it.")
+    make_folder_of(library)
+    for i in 0..length(files)
+      write_file(folder_of(library) + files[i], contents[i])
+    print_error("got " + library.name + " " + library.version)
+  for outside in project.outsides
+    archive_of(outside, this_system())
+  if project.hash == ""
+    stop("noi.txt has no fingerprint of Noira " + project.version + " for " + this_system() + ". `noi add noira " + project.version + "` writes it, if there is one.")
+  let program = kept_noira(project.version, project.hash)
+  kept(program, noira_address(project.version, this_system()), project.hash)
+  return program
+
+# Gets the game's NoirEngine if it is missing and says where it is.
+fn get_engine(project: Project) -> text
+  if project.engine == ""
+    stop("noi.txt names no NoirEngine for this game. `noi add noirengine` writes the newest one.")
+  if project.engine_hash == ""
+    stop("there is no NoirEngine " + project.engine + " for " + this_system() + " in noi.txt. `noi add noirengine` looks for a newer one.")
+  let system = this_system()
+  let program = kept_folder() + "noir-" + project.engine + "-" + project.engine_hash
+  let file = "noir-" + system
+  if system == "windows"
+    program = program + ".exe"
+    file = "noir.exe"
+  kept(program, engine_release(project.engine) + file, project.engine_hash)
+  return program
+
+# Git may change the line ends of a file, and that is fine.
+fn is_same(file: text, hash: text) -> bool
+  let source = read_file(file)
+  return sha256.of(source) == hash or sha256.of(join(lines_of(source), "\n")) == hash
+
+# Libraries
+
+fn add(asked: text, asked_version: text)
+  let project = read_project()
+  if asked == "noira" and project.kind == "game"
+    stop("a NoirEngine only works with the Noira it was tested with. `noi add noirengine` changes both.")
+  if asked == "noira"
+    let new = noira_lines(asked_version)
+    change_tools(project, new)
+    print("the project now uses N" + slice(new[0], 1, length(new[0])))
+    return
+  if asked == "noirengine"
+    if project.kind != "game"
+      stop("this project isn't a game. `noi new game NAME` makes one.")
+    let new = engine_lines(asked_version)
+    let version = project_of(copy(new), "noi.txt").engine
+    change_tools(project, new)
+    print("the game now uses NoirEngine " + version + " and N" + slice(new[0], 1, length(new[0])))
+    return
+  if project.kind == "game" and is_newer("0.1.36", project.version)
+    stop("this game's NoirEngine has Noira " + project.version + ", but libraries need 0.1.36. `noi add noirengine` gets the newest one.")
+  can_use_libraries(project.version)
+  let address = asked
+  if is_name(asked)
+    address = listed(asked)
+  let name = name_in(address)
+  if name == ""
+    stop("a library is a short name or a file such as github.com/someone/games/physics.na, with small letters, digits and _ in the file's name")
+  let parts = split(address, 47)
+  check_new(project, Library(name=name, address=address))
+  let version = chosen_version(asked_version, parts[1] + "/" + parts[2], "v")
+  let library = Library(name=name, version=version, address=address)
+  let source = download(file_address(library, name + ".na"))
+  if source == ""
+    stop("there is no " + address + " with the tag v" + version + ". Leave out the version to get the newest one.")
+  let contents = [source]
+  let theirs = Project()
+  # Only a library in a folder with its own name can have several files.
+  if parts[length(parts) - 2] == name
+    theirs = project_at(library)
+    for shared in theirs.shared
+      if shared.folder == join(slice(parts, 3, length(parts) - 1), "/")
+        for file in shared.files
+          if file != name + ".na"
+            push(library.files, file)
+    if not are_files(name, library.files)
+      stop(name + "'s noi.txt has a wrong name after `files`. Tell its author.")
+    for file in library.files
+      let content = download(file_address(library, file))
+      if content == ""
+        stop(name + "'s noi.txt names " + file + ", but its folder doesn't have it. Tell its author.")
+      push(contents, content)
+  library.hash = hash_of(library, contents)
+  let new_ones = [library]
+  let all_contents = [contents]
+  let outsides: [Outside] = []
+  add_needs(project, theirs, new_ones, all_contents, outsides)
+  # Nothing is written before all of them are checked.
+  for i in 0..length(new_ones)
+    check_new(project, new_ones[i])
+    check_first_line(project, new_ones[i], all_contents[i][0])
+  let gone: [int] = []
+  for outside in outsides
+    check_outside(project, new_ones, outside)
+    archive_of(outside, this_system())
+  for i in 0..length(new_ones)
+    let new = new_ones[i]
+    let line = "use " + new.name + " " + new.version + " from " + new.address
+    if length(new.files) > 0
+      line += " with " + join(new.files, " ")
+    line += " sha256 " + new.hash
+    let known = index_of(project.libraries, new.name)
+    if known >= 0
+      let old = project.libraries[known]
+      for file in files_of(old)
+        if exists(folder_of(old) + file)
+          delete_file(folder_of(old) + file)
+      project.lines[old.line] = line
+    else
+      add_line(project, line)
+    keep_library(new, all_contents[i])
+    make_folder_of(new)
+    let files = files_of(new)
+    for k in 0..length(files)
+      write_file(folder_of(new) + files[k], all_contents[i][k])
+  for outside in outsides
+    let lines = "library " + outside.name + " " + outside.version
+    for row in outside.rows
+      lines += "\n  " + row
+    let known = outside_of(project.outsides, outside.name)
+    if known >= 0
+      project.lines[project.outsides[known].line] = lines
+      for place in project.outsides[known].lines
+        push(gone, place)
+    else
+      add_line(project, lines)
+  let left: [text] = []
+  for i in 0..length(project.lines)
+    if not has_number(gone, i)
+      push(left, project.lines[i])
+  write_file("noi.txt", join(left, "\n"))
+  print("added " + name + " " + version)
+  for i in 1..length(new_ones)
+    print("added " + new_ones[i].name + " " + new_ones[i].version + ", which it needs")
+  for outside in outsides
+    print("added " + outside.name + " " + outside.version + ", which it needs")
+
+# A program with `noira 2` can't use a library with `noira 1`. The other way round works, and games can use both.
+fn check_first_line(project: Project, library: Library, source: text)
+  let main = main_file("")
+  if project.kind == "game" or main == ""
+    return
+  let ours = lines_of(read_file(main))[0]
+  let theirs = lines_of(source)[0]
+  if ours == "noira 2" and theirs == "noira 1"
+    stop(library.name + " " + library.version + " begins with `noira 1`, and " + main + " with `noira 2`. That doesn't work together, so this needs a version of " + library.name + " that begins with `noira 2`.")
+
+# Adds a line before the empty text after the last line end.
+fn add_line(project: Project, line: text)
+  let last = length(project.lines) - 1
+  if project.lines[last] == ""
+    project.lines[last] = line
+  else
+    push(project.lines, line)
+  push(project.lines, "")
+
+# The `noi.txt` of a library's repository, or an empty project without one.
+fn project_at(library: Library) -> Project
+  let place = join(slice(split(library.address, 47), 0, 3), "/") + "/noi.txt"
+  let content = download(file_address(Library(version=library.version, address=place), "noi.txt"))
+  if content == ""
+    return Project()
+  return project_of(lines_of(content), place)
+
+# Stops when a library can't be added without losing something.
+fn check_new(project: Project, new: Library)
+  if is_ours(new.name) and split(plain_address(new.address), 47)[1] != "noiraverse"
+    stop(new.name + " is the name of one of our own tools, so a lib from someone else can't have it")
+  let known = index_of(project.libraries, new.name)
+  if known < 0
+    if is_any_here(new) or exists(library_file(new.name))
+      stop("there is already another " + new.name + " in libraries")
+    return
+  let old = project.libraries[known]
+  if old.version == new.version and plain_address(old.address) == plain_address(new.address) and old.hash != new.hash
+    stop(new.address + " " + new.version + " is not what it was when it was added. Its author changed it after publishing it.")
+  if is_any_here(old) and not is_here(old)
+    stop(folder_of(old) + old.name + ".na or a file that belongs to it has changes that would be lost. Give it another name first.")
+
+# Adds the libraries that the first one uses, and those that they use. The `noi.txt` of its repository names them all with
+# their exact versions, because `noi add` wrote it there too. `theirs` is that one, if it is known already.
+fn add_needs(project: Project, take theirs: Project, new_ones: [Library], all_contents: [[text]], outsides: [Outside])
+  let first = new_ones[0]
+  let at = 0
+  while at < length(new_ones)
+    let files = files_of(new_ones[at])
+    for k in 0..length(files)
+      if not ends(files[k], ".na")
+        continue
+      for line in lines_of(all_contents[at][k])
+        let words = words_of(line)
+        if length(words) < 2 or not has(["use", "library"], words[0]) or begins(line, " ")
+          continue
+        if words[0] == "use" and (index_of(new_ones, words[1]) >= 0 or has(files, words[1] + ".na"))
+          continue
+        if theirs.version == ""
+          theirs = project_at(first)
+        if words[0] == "library"
+          # One that isn't named there belongs to the system, such as "user32.dll".
+          for outside in theirs.outsides
+            if outside_has(outside, words[1]) and outside_of(outsides, outside.name) < 0
+              push(outsides, copy(outside))
+          continue
+        let found = index_of(theirs.libraries, words[1])
+        if found < 0
+          stop(first.name + " uses the library " + words[1] + ", but the noi.txt of its repository doesn't say which version. Tell its author.")
+        let need = copy(theirs.libraries[found])
+        let known = index_of(project.libraries, need.name)
+        if known >= 0
+          let ours = project.libraries[known]
+          if ours.version != need.version or ours.hash != need.hash
+            stop(first.name + " " + first.version + " needs " + need.name + " " + need.version + " from " + need.address + ", but this project has " + ours.version + " from " + ours.address + ". If the rest of the project works with the other one, change it first with `noi add " + need.address + " " + need.version + "`.")
+        push(all_contents, kept_library(need))
+        push(new_ones, need)
+    at += 1
+
+# Libraries that aren't in Noira
+
+fn outside_of(outsides: [Outside], name: text) -> int
+  for i in 0..length(outsides)
+    if outsides[i].name == name
+      return i
+  return -1
+
+# The files that a line takes from an archive, each followed by its name next to the program, or nothing when the line is
+# wrong. `words` are those of the line.
+fn taken(name: text, words: [text]) -> [text]
+  let out: [text] = []
+  let nothing: [text] = []
+  let end = length(words) - 2
+  if not has(["windows", "linux", "linux-arm", "mac", "mac-intel"], words[0]) or words[end] != "from" or not is_web_address(words[end + 1])
+    return nothing
+  let i = 2
+  while i < end
+    let file = words[i]
+    push(out, file)
+    if i + 2 < end and words[i + 1] == "as"
+      i += 2
+    push(out, words[i])
+    # They go into folders with files of the project, so only names that can't be those of others get through.
+    let is_library = ends(words[i], ".dll") or ends(words[i], ".so") or ends(words[i], ".dylib")
+    if not is_file_name(file) or not is_file_name(words[i]) or not (is_library or begins(words[i], name + "-") and ends(words[i], ".txt"))
+      return nothing
+    i += 1
+  return out
+
+fn is_web_address(address: text) -> bool
+  for i in 0..length(address)
+    let c = address[i]
+    if not (is_small(c) or is_digit(c) or c >= 65 and c <= 90 or c >= 45 and c <= 47 or c == 95 or c == 58 or c == 37 or c == 43)
+      return false
+  return begins(address, "https://")
+
+# Whether one of its files is the one in quotes.
+fn outside_has(outside: Outside, quoted: text) -> bool
+  for row in outside.rows
+    let files = taken(outside.name, words_of(row))
+    for i in 0..length(files)
+      if i % 2 == 1 and "\"" + files[i] + "\"" == quoted
+        return true
+  return false
+
+# Another version can only come in when no other library uses the one that is there.
+fn check_outside(project: Project, new_ones: [Library], new: Outside)
+  let known = outside_of(project.outsides, new.name)
+  if known < 0 or join(project.outsides[known].rows, "\n") == join(new.rows, "\n")
+    return
+  for library in project.libraries
+    if index_of(new_ones, library.name) >= 0
+      continue
+    for content in kept_library(library)
+      for line in lines_of(content)
+        let words = words_of(line)
+        if length(words) == 2 and words[0] == "library" and outside_has(project.outsides[known], words[1])
+          stop(new_ones[0].name + " needs " + new.name + " " + new.version + ", but " + library.name + " needs " + project.outsides[known].version + ". `noi add " + library.name + "` may get one that works with the other.")
+
+# Where the archive for a system is kept, or "" when there is none for it. Noira says so itself when a program needs it.
+fn archive_of(outside: Outside, system: text) -> text
+  for row in outside.rows
+    let words = words_of(row)
+    if words[0] == system
+      let path = kept_folder() + outside.name + "-" + outside.version + "-" + words[1] + ".archive"
+      kept(path, words[length(words) - 1], words[1])
+      return path
+  return ""
+
+# Puts the files next to a program, because it only starts with them. Nothing else is taken out of the archives.
+fn put_outsides(project: Project, program: text, system: text)
+  let folder = ""
+  for i in 0..length(program)
+    if program[i] == 47 or program[i] == 92
+      folder = slice(program, 0, i + 1)
+  let tar = "/usr/bin/tar"
+  if this_system() == "windows"
+    tar = environment("SystemRoot") + "\\System32\\tar.exe"
+  for outside in project.outsides
+    let archive = archive_of(outside, system)
+    for row in outside.rows
+      let words = words_of(row)
+      if words[0] != system
+        continue
+      let files = taken(outside.name, words)
+      for i in 0..length(files) / 2
+        let out = kept_folder() + "file-" + text(clock())
+        let code = exit_code(start(tar, ["-xOf", archive, files[i * 2]], "", out))
+        let content = read_file(out)
+        delete_file(out)
+        if code != 0
+          stop("can't take " + files[i * 2] + " out of " + words[length(words) - 1])
+        let file = folder + files[i * 2 + 1]
+        if not exists(file) or read_file(file) != content
+          write_file(file, content)
+
+# Gives the project another Noira, and a game another NoirEngine. All other lines stay as they are.
+fn change_tools(project: Project, new: [text])
+  let lines: [text] = []
+  for i in 0..length(project.lines)
+    if i == project.first
+      for line in new
+        push(lines, line)
+    else if i != project.engine_first and not has_number(project.hashes, i)
+      push(lines, project.lines[i])
+  write_file("noi.txt", join(lines, "\n"))
+
+# The owner of our repositories on GitHub.
+fn our_home() -> text
+  return "Noiraverse"
+
+# An address as it is compared. GitHub doesn't tell capital letters from small ones there, and it forwards the addresses
+# from before our repositories moved.
+fn plain_address(address: text) -> text
+  let out: [int] = []
+  for i in 0..length(address)
+    if address[i] >= 65 and address[i] <= 90
+      push(out, address[i] + 32)
+    else
+      push(out, address[i])
+  let parts = split(from_bytes(out), 47)
+  if length(parts) > 1 and parts[1] == "kynthesis"
+    parts[1] = "noiraverse"
+  return join(parts, "/")
+
+# The names of our own tools.
+fn is_ours(name: text) -> bool
+  return has(["noi", "noice", "noir", "noira", "noirengine"], name)
+
+# Where the list of names says that a library is.
+fn listed(name: text) -> text
+  let names: [text] = []
+  for line in lines_of(download("https://raw.githubusercontent.com/" + our_home() + "/Noi/main/packages.txt"))
+    let words = words_of(line)
+    if length(words) == 3 and is_name(words[0])
+      push(names, words[0])
+      if words[0] == name and words[1] == "lib"
+        return words[2]
+      if words[0] == name and words[1] == "soon"
+        stop(name + " can't be added yet. https://" + words[2] + " says how far it is.")
+      if words[0] == name
+        stop("this Noi can't add " + name + ". Get the newest one from https://github.com/" + our_home() + "/Noi")
+  stop("there is no lib `" + name + "` on the list. " + or_else(closest(name, names), "You can also give its file, such as github.com/someone/games/" + name + ".na"))
+  return ""
+
+# The name that is at most two letters away from this one, or "".
+fn closest(name: text, names: [text]) -> text
+  let best = ""
+  let least = 3
+  for other in names
+    let count = changes(name, other)
+    if count < least and count < length(name)
+      least = count
+      best = other
+  return best
+
+# How many letters have to be added, left out, replaced or swapped with the next one to turn one word into the other.
+fn changes(from: text, to: text) -> int
+  let older: [int] = []
+  let old: [int] = []
+  for k in 0..length(to) + 1
+    push(old, k)
+  for i in 0..length(from)
+    let row = [i + 1]
+    for k in 0..length(to)
+      let count = old[k]
+      if from[i] != to[k]
+        count += 1
+      if row[k] + 1 < count
+        count = row[k] + 1
+      if old[k + 1] + 1 < count
+        count = old[k + 1] + 1
+      if i > 0 and k > 0 and from[i] == to[k - 1] and from[i - 1] == to[k] and older[k - 1] + 1 < count
+        count = older[k - 1] + 1
+      push(row, count)
+    older = old
+    old = row
+  return old[length(to)]
+
+# The name of the library at an address, or "" when it isn't one. `noi.txt` can come from anyone and the name becomes a
+# file, so nothing else gets through.
+fn name_in(address: text) -> text
+  let parts = split(address, 47)
+  if length(parts) < 4 or parts[0] != "github.com"
+    return ""
+  for part in parts
+    if part == "" or part == "." or part == ".."
+      return ""
+    for i in 0..length(part)
+      let c = part[i]
+      if not (is_small(c) or is_digit(c) or c >= 65 and c <= 90 or c == 45 or c == 46 or c == 95)
+        return ""
+  let file = parts[length(parts) - 1]
+  let end = length(file) - 3
+  if end < 1 or slice(file, end, length(file)) != ".na" or not is_name(slice(file, 0, end)) or file == "main.na"
+    return ""
+  return slice(file, 0, end)
+
+# Versions
+
+# The version that someone asked for, or the newest one that the repository has a tag for.
+fn chosen_version(asked: text, repository: text, before: text) -> text
+  return chosen_versions(asked, repository, before)[0]
+
+# The same, with up to three older ones after the newest, because a tag can be there before its files.
+fn chosen_versions(asked: text, repository: text, before: text) -> [text]
+  if asked != ""
+    if not is_version(asked)
+      stop("a version has three numbers, such as 1.2.0")
+    return [asked]
+  let best: [text] = []
+  let tag = "refs/tags/" + before
+  # What Git itself reads first. GitHub's API would refuse after 60 questions an hour.
+  for line in lines_of(download("https://github.com/" + repository + ".git/info/refs?service=git-upload-pack"))
+    let words = words_of(line)
+    if length(words) == 2 and begins(words[1], tag)
+      let version = slice(words[1], length(tag), length(words[1]))
+      if is_version(version) and not has(best, version)
+        push(best, version)
+        let at = length(best) - 1
+        while at > 0 and is_newer(version, best[at - 1])
+          best[at] = best[at - 1]
+          at -= 1
+        best[at] = version
+        if length(best) > 4
+          best = slice(best, 0, 4)
+  if length(best) == 0
+    stop("github.com/" + repository + " has no version, which would be a tag such as " + before + "1.2.0")
+  return best
+
+fn is_version(version: text) -> bool
+  let parts = split(version, 46)
+  if length(parts) != 3
+    return false
+  for part in parts
+    if part == "" or length(part) > 9
+      return false
+    for i in 0..length(part)
+      if not is_digit(part[i])
+        return false
+  return true
+
+fn is_newer(a: text, b: text) -> bool
+  let ours = split(a, 46)
+  let theirs = split(b, 46)
+  for i in 0..3
+    let one = whole(ours[i])
+    let two = whole(theirs[i])
+    if one != two
+      return one > two
+  return false
+
+fn whole(digits: text) -> int
+  let n = 0
+  for i in 0..length(digits)
+    n = n * 10 + digits[i] - 48
+  return n
+
+# Downloads
+
+fn noira_address(version: text, system: text) -> text
+  let file = "noira-" + system
+  if system == "windows"
+    file = "noira.exe"
+  else if system == "linux"
+    file = "noira"
+  return "https://github.com/" + our_home() + "/Noira/releases/download/compiler-v" + version + "/" + file
+
+fn engine_release(version: text) -> text
+  return "https://github.com/" + our_home() + "/NoirEngine/releases/download/v" + version + "/"
+
+fn file_address(library: Library, file: text) -> text
+  let parts = split(library.address, 47)
+  parts[length(parts) - 1] = file
+  let path = join(slice(parts, 3, length(parts)), "/")
+  return "https://raw.githubusercontent.com/" + parts[1] + "/" + parts[2] + "/refs/tags/v" + library.version + "/" + path
+
+# Every download is kept once in the user's own folder, for all projects.
+fn kept_folder() -> text
+  let folder = environment("HOME") + "/.noi/"
+  if this_system() == "windows"
+    folder = environment("LOCALAPPDATA") + "/noi/"
+  if not create_folder(folder)
+    stop("can't make the folder " + folder)
+  return folder
+
+fn kept_noira(version: text, hash: text) -> text
+  let path = kept_folder() + "noira-" + version + "-" + hash
+  if this_system() == "windows"
+    return path + ".exe"
+  return path
+
+fn kept_path(library: Library, file: text) -> text
+  let path = kept_folder() + library.name + "-" + library.version + "-" + library.hash
+  if length(library.files) == 0
+    return path + ".na"
+  return path + "/" + file
+
+# The content of all its files. If one is missing or damaged, all are downloaded again.
+fn kept_library(library: Library) -> [text]
+  let contents: [text] = []
+  for file in files_of(library)
+    if exists(kept_path(library, file))
+      push(contents, read_file(kept_path(library, file)))
+  if length(contents) == length(library.files) + 1 and hash_of(library, contents) == library.hash
+    return contents
+  contents = []
+  for file in files_of(library)
+    let content = download(file_address(library, file))
+    if content == ""
+      stop("there is no " + file_address(library, file))
+    push(contents, content)
+  if hash_of(library, contents) != library.hash
+    stop(library.address + " " + library.version + " is not the file that noi.txt names, so it was not used.\n  expected " + library.hash + "\n  found    " + hash_of(library, contents) + "\n`noi add` can get another version of it.")
+  keep_library(library, contents)
+  return contents
+
+fn keep_library(library: Library, contents: [text])
+  let files = files_of(library)
+  if length(files) > 1 and not create_folder(kept_folder() + library.name + "-" + library.version + "-" + library.hash)
+    stop("can't make a folder in " + kept_folder())
+  for i in 0..length(files)
+    write_file(kept_path(library, files[i]), contents[i])
+
+# What is in a kept file. If it is missing or damaged, it is downloaded again.
+fn kept(path: text, address: text, hash: text) -> text
+  if exists(path)
+    let old = read_file(path)
+    if sha256.of(old) == hash
+      return old
+  let new = download(address)
+  if new == ""
+    stop("there is no " + address)
+  if sha256.of(new) != hash
+    stop(address + " is not the file that noi.txt names, so it was not used.\n  expected " + hash + "\n  found    " + sha256.of(new) + "")
+  keep(path, new)
+  return new
+
+fn keep(path: text, content: text)
+  write_file(path, content)
+  if this_system() != "windows"
+    run("/bin/chmod", ["+x", path])
+
+# What is at an address, or "" when nothing is.
+fn download(address: text) -> text
+  # Named with their folders, so that no program in the project's folder can take their place.
+  let curl = "/usr/bin/curl"
+  if this_system() == "windows"
+    curl = environment("SystemRoot") + "\\System32\\curl.exe"
+  if not exists(curl)
+    stop("Noi needs " + curl + " to download, and it isn't there")
+  let file = kept_folder() + "download-" + text(clock())
+  let answer = file + "-answer"
+  let options = ["--silent", "--location", "--proto", "=https", "--connect-timeout", "20"]
+  for option in ["--write-out", "%{http_code}", "--output", file, address]
+    push(options, option)
+  let code = exit_code(start(curl, options, "", answer))
+  let status = read_file(answer)
+  delete_file(answer)
+  let content = ""
+  if exists(file)
+    content = read_file(file)
+    delete_file(file)
+  if code != 0
+    stop("can't download " + address + " (curl ended with " + text(code) + "). Are you online?")
+  if status == "404"
+    return ""
+  if status != "200"
+    stop("can't download " + address + " (the server answered " + status + "). Try again later.")
+  return content
+
+# The system that this runs on, as Noira calls it. Only Linux has the first file.
+fn this_system() -> text
+  if exists("/proc/self/exe")
+    if read_file("/proc/self/exe")[18] == 183
+      return "linux-arm"
+    return "linux"
+  if exists("/usr/lib/dyld")
+    if read_file(own_path())[4] == 7
+      return "mac-intel"
+    return "mac"
+  return "windows"
+
+# Text
+
+fn word_at(words: [text], i: int) -> text
+  if i < length(words)
+    return words[i]
+  return ""
+
+fn has(items: [text], item: text) -> bool
+  for other in items
+    if other == item
+      return true
+  return false
+
+fn has_number(items: [int], item: int) -> bool
+  for other in items
+    if other == item
+      return true
+  return false
+
+fn begins(whole: text, start: text) -> bool
+  return length(whole) >= length(start) and slice(whole, 0, length(start)) == start
+
+fn ends(whole: text, end: text) -> bool
+  return length(whole) >= length(end) and slice(whole, length(whole) - length(end), length(whole)) == end
+
+# The parts between each place with `word`.
+fn split_at(whole: text, word: text) -> [text]
+  let out: [text] = []
+  let from = 0
+  for i in 0..length(whole) - length(word) + 1
+    if i >= from and slice(whole, i, i + length(word)) == word
+      push(out, slice(whole, from, i))
+      from = i + length(word)
+  push(out, slice(whole, from, length(whole)))
+  return out
+
+fn without_end(whole: text) -> text
+  return slice(whole, 0, length(whole) - 1)
+
+fn split(whole: text, at: int) -> [text]
+  let out: [text] = []
+  let start = 0
+  for i in 0..length(whole)
+    if whole[i] == at
+      push(out, slice(whole, start, i))
+      start = i + 1
+  push(out, slice(whole, start, length(whole)))
+  return out
+
+# Without the line ends of Windows or Unix.
+fn lines_of(whole: text) -> [text]
+  let out: [text] = []
+  for line in split(whole, 10)
+    let end = length(line)
+    if end > 0 and line[end - 1] == 13
+      end -= 1
+    push(out, slice(line, 0, end))
+  return out
+
+fn words_of(line: text) -> [text]
+  let out: [text] = []
+  for word in split(line, 32)
+    if word != ""
+      push(out, word)
+  return out
+
+fn is_name(name: text) -> bool
+  if name == "" or not is_small(name[0])
+    return false
+  for i in 0..length(name)
+    if not (is_small(name[i]) or is_digit(name[i]) or name[i] == 95)
+      return false
+  return true
+
+fn is_folder_name(name: text) -> bool
+  for i in 0..length(name)
+    let c = name[i]
+    if not (is_small(c) or is_digit(c) or c >= 65 and c <= 90 or c == 95 or c == 45 and i > 0)
+      return false
+  return name != ""
+
+fn is_hash(hash: text) -> bool
+  if length(hash) != 64
+    return false
+  for i in 0..64
+    if not (is_digit(hash[i]) or hash[i] >= 97 and hash[i] <= 102)
+      return false
+  return true
+
+fn is_small(c: int) -> bool
+  return c >= 97 and c <= 122
+
+fn is_digit(c: int) -> bool
+  return c >= 48 and c <= 57
