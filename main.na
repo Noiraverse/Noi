@@ -55,6 +55,22 @@ fn do_command(words: [text]) or mistake
     try get(project)
     if project.kind == Kind.game
       try get_engine(project)
+  else if what == "libraries" and count == 1
+    for library in try listed_words()
+      if library[1] == "lib"
+        print(library[0] + "  " + library[2])
+  else if what == "guide" and count == 1
+    let project = try read_project()
+    let out = try built(get(project), words)
+    print(for_noi(without_end(join(out, "\n"))))
+  else if what == "test" and (count == 1 or count == 2 or count == 3 and is_noira_file(words[1]))
+    let file = ""
+    let part = words[count - 1]
+    if count > 1 and is_noira_file(words[1])
+      file = words[1]
+    if count == 1 or part == file
+      part = ""
+    exit(try test_project(file, part))
   else if what == "run"
     exit(try run_project(slice(words, 1, count)))
   else if has(["check", "build", "fix", "guide", "outline", "components"], what)
@@ -86,7 +102,10 @@ fn do_command(words: [text]) or mistake
       return
     let code = exit_code(start(noira_program, words, "", ""))
     if what == "check" and code == 0 and project.kind != Kind.game and (count == 1 or count == 2 and not begins(words[1], "-"))
-      code = try run_tests(project, noira_program, word_at(words, 1))
+      code = try run_tests(project, noira_program, word_at(words, 1), "")
+      # There don't have to be any.
+      if code == 3
+        code = 0
     exit(code)
   else if has(commands(), what)
     print_error("`noi " + what + "` doesn't work with these words. This is what Noi knows:\n\n" + without_end(embed("source/usage.txt")))
@@ -96,7 +115,7 @@ fn do_command(words: [text]) or mistake
     exit(2)
 
 fn commands() -> [text]
-  return ["new", "add", "get", "run", "check", "build", "fix", "guide", "outline", "components", "help", "version"]
+  return ["new", "add", "get", "run", "check", "test", "build", "fix", "guide", "outline", "libraries", "components", "help", "version"]
 
 # What someone probably wanted to write, or `other` when nothing is close.
 fn or_else(name: text, other: text) -> text
@@ -374,8 +393,44 @@ fn run_project(words: [text]) -> int or mistake
     return exit_code(start(noira_program, whole_command, "", ""))
   let out = try built(noira_program, ["build", file])
   let program = out[length(out) - 2]
+  let count = warnings_in(out)
+  if count == 1
+    print_error("1 warning, which `noi check` shows")
+  else if count > 1
+    print_error(f"{count} warnings, which `noi check` shows")
   try put_outsides(project, program, platform())
   return exit_code(start(program, given, "", ""))
+
+# How many of the lines that Noira printed are warnings.
+fn warnings_in(lines: [text]) -> int
+  let count = 0
+  for line in lines
+    if contains(line, ": warning: ")
+      count += 1
+  return count
+
+# Noira's guide with the commands that people have who use Noi.
+fn for_noi(guide: text) -> text
+  return replace(guide, "`noira ", "`noi ")
+
+# `noi test`. Gives the exit code, which is 3 when there was nothing to run, as with `noira test`.
+fn test_project(file: text, part: text) -> int or mistake
+  let project = try read_project()
+  if project.kind == Kind.game
+    fail "`noi test` is for apps and libraries. For a game, `noi check` looks for mistakes, and `noi run --headless --frames 600` plays it without a window."
+  if not can_test(project.version)
+    fail f"Noira {project.version} can't run tests. `noi add noira` gets a newer one."
+  if file != "" and not can_read(file)
+    print_error("can't read " + file)
+    return 2
+  let noira_program = try get(project)
+  say(project, "Testing")
+  let code = try run_tests(project, noira_program, file, part)
+  if code == 3 and part != ""
+    print_error("there is no test with `" + part + "` in its name")
+  else if code == 3
+    print_error("there are no tests. A test is a function such as `fn test_add()`, with `expect(add(1, 2) == 3)` in it.")
+  return code
 
 fn can_test(version: text) -> bool
   return not is_newer(with_tests, version)
@@ -383,14 +438,15 @@ fn can_test(version: text) -> bool
 fn has_first_lines(version: text) -> bool
   return is_newer(without_first_line, version)
 
-# Runs the functions whose names begin with `test_`, in `file` or in all files of the project, and gives the exit code.
-fn run_tests(project: Project, noira_program: text, file: text) -> int or mistake
+# Runs the functions whose names begin with `test_` and have `part` in them, in `file` or in all files of the project. Gives
+# the exit code, or 3 when there are none.
+fn run_tests(project: Project, noira_program: text, file: text, part: text) -> int or mistake
   let files = [file]
   if file == ""
     files = try files_to_test(project)
-  let code = 0
+  let code = 3
   for one in files
-    if not try has_tests(one, [])
+    if not try has_tests(one, part, [])
       continue
     if not can_test(project.version)
       print_error(f"Noira {project.version} can't run tests such as those of {one}. `noi add noira` gets a newer one.")
@@ -399,9 +455,12 @@ fn run_tests(project: Project, noira_program: text, file: text) -> int or mistak
     if length(project.outsides) > 0 and create_folder("build")
       try put_outsides(project, "build/", platform())
     print_error("Testing " + one)
-    let ended = exit_code(start(noira_program, ["test", one], "", ""))
+    let command = ["test", one]
+    if part != ""
+      push(command, part)
+    let ended = exit_code(start(noira_program, command, "", ""))
     # With 3 there was nothing to run.
-    if ended != 0 and ended != 3
+    if ended != 3 and (ended != 0 or code == 3)
       code = ended
   return code
 
@@ -430,25 +489,25 @@ fn files_to_test(project: Project) -> [text] or mistake
   return out
 
 # `seen` has the files that were looked at already.
-fn has_tests(file: text, seen: [text]) -> bool or mistake
+fn has_tests(file: text, part: text, seen: [text]) -> bool or mistake
   if has(seen, file) or not can_read(file)
     return false
   push(seen, file)
-  for line in lines_of(try read_file(file))
-    if begins(line, "fn test_")
+  for line in lines_of(without_mark(try read_file(file)))
+    if begins(line, "fn test_") and contains(split(line, 40)[0], part)
       return true
   let folder = join(slice(split(file, 47), 0, length(split(file, 47)) - 1), "/")
   if folder != ""
     folder += "/"
   for name in try used_by(file)
     for ending in [".na", ".noi", ".noira"]
-      if try has_tests(folder + name + ending, seen)
+      if try has_tests(folder + name + ending, part, seen)
         return true
   return false
 
 fn used_by(file: text) -> [text] or mistake
   let out: [text] = []
-  for line in lines_of(try read_file(file))
+  for line in lines_of(without_mark(try read_file(file)))
     if begins(line, "use ") and length(words_of(line)) > 1
       push(out, words_of(line)[1])
   return out
@@ -518,7 +577,7 @@ fn main_file(folder: text) -> text
 
 # As Noira tells a program from a game.
 fn is_app(file: text) -> bool or mistake
-  for line in lines_of(try read_file(file))
+  for line in lines_of(without_mark(try read_file(file)))
     if begins(line, "fn main(")
       return true
   return false
@@ -528,7 +587,7 @@ fn read_project() -> Project or mistake
     fail "there is no noi.txt in this folder. `noi new app .` makes one."
   let content = read_file("noi.txt") else
     fail "can't read noi.txt. Is it a file, and may you read it?"
-  return project_of(lines_of(content), "noi.txt")
+  return project_of(lines_of(without_mark(content)), "noi.txt")
 
 # `place` is where the lines are from, for what is wrong in them.
 fn project_of(take lines: [text], place: text) -> Project
@@ -878,7 +937,7 @@ fn project_at(library: Library) -> Project or mistake
   let content = try download(file_address(Library(version=library.version, address=place), "noi.txt"))
   if content == ""
     return Project()
-  return project_of(lines_of(content), place)
+  return project_of(lines_of(without_mark(content)), place)
 
 # Stops when a library can't be added without losing something.
 fn check_new(project: Project, new: Library) or mistake
@@ -1067,17 +1126,24 @@ fn is_ours(name: text) -> bool
 # Where the list of names says that a library is.
 fn listed(name: text) -> text or mistake
   let names: [text] = []
+  for words in try listed_words()
+    push(names, words[0])
+    if words[0] == name and words[1] == "lib"
+      return words[2]
+    if words[0] == name and words[1] == "soon"
+      fail f"{name} can't be added yet. https://{words[2]} says how far it is."
+    if words[0] == name
+      fail f"this Noi can't add {name}. Get the newest one from https://github.com/{our_home}/Noi"
+  fail "there is no lib `" + name + "` on the list. " + or_else(closest(name, names), "`noi libraries` shows it. You can also give a file, such as github.com/someone/games/" + name + ".na")
+
+# The lines of the list of names, each as its three words: name, kind and address.
+fn listed_words() -> [[text]] or mistake
+  let out: [[text]] = []
   for line in lines_of(try download("https://raw.githubusercontent.com/" + our_home + "/Noi/main/packages.txt"))
     let words = words_of(line)
     if length(words) == 3 and is_name(words[0])
-      push(names, words[0])
-      if words[0] == name and words[1] == "lib"
-        return words[2]
-      if words[0] == name and words[1] == "soon"
-        fail f"{name} can't be added yet. https://{words[2]} says how far it is."
-      if words[0] == name
-        fail f"this Noi can't add {name}. Get the newest one from https://github.com/{our_home}/Noi"
-  fail "there is no lib `" + name + "` on the list. " + or_else(closest(name, names), "You can also give its file, such as github.com/someone/games/" + name + ".na")
+      push(out, words)
+  return out
 
 # The name that is at most two letters away from this one, or "".
 fn closest(name: text, names: [text]) -> text
@@ -1354,6 +1420,12 @@ fn split(whole: text, at: int) -> [text]
       start = i + 1
   push(out, slice(whole, start, length(whole)))
   return out
+
+# Without the invisible mark that some Windows programs put at the start of a file, such as Windows PowerShell.
+fn without_mark(whole: text) -> text
+  if length(whole) > 2 and whole[0] == 239 and whole[1] == 187 and whole[2] == 191
+    return slice(whole, 3, length(whole))
+  return whole
 
 # Without the line ends of Windows or Unix.
 fn lines_of(whole: text) -> [text]

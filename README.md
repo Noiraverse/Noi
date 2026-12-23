@@ -80,14 +80,16 @@ Games can use libraries too, if those are made for games. Add one with `noi add`
 | `noi get` | Gets everything in `noi.txt` that isn't here yet |
 | `noi run [FILE] [WORDS]` | Builds the app and starts it. It gets the words, and Noi ends with its exit code |
 | `noi check [FILE]` | Looks for mistakes, and runs the tests of an app or a library |
+| `noi test [FILE] [PART]` | Only runs the tests: all of them, those in a file, or those with a part of a name |
 | `noi build [FILE]` | Builds the app into `build/`. It takes the options of `noira build`, such as `--for linux` |
 | `noi fix [FILE]` | Rewrites your program for a newer Noira. After `noi add noira`, `noi check` says when you need it. Add old libraries again with `noi add` |
+| `noi libraries` | Lists the libraries that `noi add` knows by name |
 | `noi guide` | Prints the whole language on one page, for AI agents above all |
 | `noi outline [FILE] [NAME]` | Shows the files of a program, what is in one, or who uses a function |
 
 Run them in the folder that has `noi.txt`. Without a file they take `main.na`. To remove a library, delete its line in `noi.txt` and its file.
 
-Noi never asks a question, so scripts and AI agents can use every command. It exits with 1 when something is wrong and 2 when it doesn't know the words. If you mistype a command or a library, it suggests the closest name and stops. `noi new` also writes an `AGENTS.md`, which tells an AI agent how to work on the project.
+Noi never asks a question, so scripts and AI agents can use every command. It exits with 1 when something is wrong, 2 when it doesn't know the words and 3 when `noi test` finds no tests. If you mistype a command or a library, it suggests the closest name and stops. `noi new` also writes an `AGENTS.md`, which tells an AI agent how to work on the project.
 
 `noi` calls [Noira](https://github.com/Noiraverse/Noira)'s compiler `noira`, so you don't need that command yourself.
 

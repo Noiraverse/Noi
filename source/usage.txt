@@ -2,7 +2,9 @@ usage: noi new app|lib|game NAME [VERSION]
        noi add NAME [VERSION]
        noi get
        noi run|check|build ...
+       noi test [FILE] [PART OF A NAME]
        noi fix|guide|outline ...
+       noi libraries
        noi version
 
 new    Makes an app, a library for other projects, or a game for NoirEngine in a new folder NAME. An app or a game can also
@@ -11,18 +13,24 @@ add    Gets a library and writes its version into `noi.txt`. NAME is a short nam
        file on GitHub such as github.com/Noiraverse/Noi/libraries/sha256.na. It goes into the folder `libraries`, where
        `use sha256` finds it, together with the libraries that it needs. Without a version it takes the newest one.
        Adding a library again changes its version.
+       `noi libraries` lists the short names.
        `noi add noira` changes the project's Noira, and `noi add noirengine` a game's NoirEngine.
 get    Gets everything that `noi.txt` names and that isn't here yet.
 run    Builds the app and starts it. Without a file it takes `main.na`. The other words go to the app. A game is played by
        NoirEngine, which gets the words.
 
 check  Looks for mistakes, and runs the functions of an app or a library whose names begin with `test_`.
+test   Only runs those functions, in all files of the project or in the one you name. With a part of a name, it only runs
+       those that have it.
 build  Builds the app into `build`. For a game it makes the folder `dist` to give to people, or `dist-web` with --web.
 
 fix, guide and outline start the project's Noira with these words. fix rewrites a program for a newer Noira, guide prints
 the whole language on one page, and outline shows what is in a program. `noi add noira` can make a fix necessary. A
 library that is too old for the new Noira needs `noi add` and its name again. All commands get what is missing first, and
-without a file they take `main.na`.
+without a file all but test take `main.na`.
 
-Exits with 1 when something is wrong and 2 when it doesn't know the words. After that it is the exit code of Noira or of
-the app.
+libraries  Lists the libraries that `noi add` knows by a short name, and where they are. You can add any other one by its
+           address.
+
+Exits with 1 when something is wrong, 2 when it doesn't know the words and 3 when `test` finds no tests. After that it is
+the exit code of Noira or of the app.

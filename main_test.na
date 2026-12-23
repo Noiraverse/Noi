@@ -24,6 +24,17 @@ fn test_agents()
   expect(agents(words, "0.1.76", "pong") == "Read v0.1.76.\n- All begin with `noira 2`.\n- pong\n")
   expect(agents(words, "0.2.5", "pong") == "Read v0.2.5.\n- pong\n")
 
+fn test_without_mark()
+  let mark = from_bytes([239, 187, 191])
+  expect(without_mark(mark + "noira 0.2.5") == "noira 0.2.5")
+  expect(without_mark("noira 0.2.5") == "noira 0.2.5" and without_mark(mark) == "" and without_mark("") == "")
+
+fn test_guide_for_noi()
+  expect(for_noi("Noira: `noira check main.na`, `noira test`. noira") == "Noira: `noi check main.na`, `noi test`. noira")
+
+fn test_warnings()
+  expect(warnings_in(["main.na:2:3: warning: `a` is never used.", "build/main.exe", ""]) == 1)
+
 fn test_libraries_that_fit()
   expect(fits("0.1.76", "noira 2\n# a\n") and fits("0.2.5", "# a\n"))
   expect(not fits("0.2.5", "noira 2\n# a\n") and not fits("0.2.2", "# a\n"))
