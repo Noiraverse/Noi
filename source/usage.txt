@@ -1,16 +1,20 @@
-usage: noi new [VERSION]
-       noi add LIBRARY [VERSION]
+usage: noi new app NAME [VERSION]
+       noi add NAME [VERSION]
        noi get
-       noi check|run|build|components ...
+       noi run|check|build|components ...
        noi version
 
-new    Starts a project in this folder. Its file `noi.txt` names the Noira it needs, the newest one if you give no version.
-add    Gets a library for programs and writes its version into `noi.txt`. LIBRARY is a short name such as `sha256`, or
-       a file on GitHub such as github.com/kynthesis/Noi/libraries/sha256.na. `use sha256` then finds it. Without a
-       version it takes the newest one. Adding a library again changes its version.
+new    Makes a new app in a new folder NAME, or in this folder if NAME is a dot. It gets the newest Noira, or the version
+       you give.
+add    Gets a library for programs and writes its version into `noi.txt`. NAME is a short name such as `sha256`, or a
+       file on GitHub such as github.com/kynthesis/Noi/libraries/sha256.na. `use sha256` then finds it. Without a version
+       it takes the newest one. Adding a library again changes its version, and `noi add noira` changes the project's
+       Noira.
 get    Gets everything that `noi.txt` names and that isn't here yet.
+run    Builds the app and starts it. Without a file it takes `main.na`. The other words go to the app.
 
-check, run, build and components do the same and then start the project's Noira with these words, for example
-`noi build main.na`. `noira help` explains them.
+check, build and components start the project's Noira with these words, for example `noi build main.na`, and so does run
+for a game. They get what is missing first. Without a file they take `main.na` too, except components.
 
-Exits with 1 when something is wrong, 2 when it doesn't know the words, and otherwise with what Noira says.
+Exits with 1 when something is wrong and 2 when it doesn't know the words. After that it is the exit code of Noira or of
+the app.

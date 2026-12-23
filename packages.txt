@@ -1,3 +1,10 @@
-# The Noira libraries that `noi add` knows by name. Each line has a name and the file on GitHub, sorted by name.
-# The README says how to add one.
-sha256 github.com/kynthesis/Noi/libraries/sha256.na
+# Every name that `noi add` knows, sorted by name. The README says how to add a lib.
+#
+# Each line has a name, its kind and where it is on GitHub. `lib` is a library and `tool` is one of our own tools.
+# `soon` keeps a name for one of ours that can't be added yet.
+noi soon github.com/kynthesis/Noi
+noice soon github.com/kynthesis/Noice
+noir soon github.com/kynthesis/NoirEngine
+noira tool github.com/kynthesis/Noira
+noirengine soon github.com/kynthesis/NoirEngine
+sha256 lib github.com/kynthesis/Noi/libraries/sha256.na

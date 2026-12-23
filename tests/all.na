@@ -19,18 +19,22 @@ fn main()
 
   let a = project(t, "a")
   noi_says(t, a, ["get"], 1, "there is no noi.txt in this folder")
-  noi_says(t, a, ["new", "../0.1.0"], 1, "a version has three numbers")
-  noi_says(t, a, ["new", "0.1.0"], 0, "noi.txt: Noira 0.1.0")
+  noi_says(t, a, ["new", "app", ".", "../0.1.0"], 1, "a version has three numbers")
+  noi_says(t, a, ["new", "app", ".", "0.1.0"], 0, "made noi.txt with Noira 0.1.0")
   let new = read_file(a + "/noi.txt")
   # From https://github.com/kynthesis/Noira/releases/tag/compiler-v0.1.0
-  same(t, "fingerprints of Noira", new, "noira 0.1.0\n  windows 6c1116b9436083e7640bfd8ba0da2e21dedb1bfec3b9b15ee6b3dc6fba8428bc\n  linux e631ba29f2be0fc9ccade10d6b82d5a0e8d66b772773065087d8acc7a70575a2\n  linux-arm 9c0294a006ce0daef3343eb2769513316a50330c5495207537e3972ac11b505d\n  mac 668f3392cd0ae975dd1507d33693053d75ff1ec22524083f8467601614cf19c0\n  mac-intel 7c967c431729cbca668ec6dc6961b64373ddb7bbf20a4fbaa1a52d93642b16de\n")
-  noi_says(t, a, ["new"], 1, "already a noi.txt")
+  same(t, "fingerprints of Noira", new, "noira 0.1.0\n  windows 6c1116b9436083e7640bfd8ba0da2e21dedb1bfec3b9b15ee6b3dc6fba8428bc\n  linux e631ba29f2be0fc9ccade10d6b82d5a0e8d66b772773065087d8acc7a70575a2\n  linux-arm 9c0294a006ce0daef3343eb2769513316a50330c5495207537e3972ac11b505d\n  mac 668f3392cd0ae975dd1507d33693053d75ff1ec22524083f8467601614cf19c0\n  mac-intel 7c967c431729cbca668ec6dc6961b64373ddb7bbf20a4fbaa1a52d93642b16de\nkind app\n")
+  noi_says(t, a, ["new", "app", "."], 1, "already a noi.txt")
+  for wrong in [["new"], ["new", "app"], ["new", "0.1.0"], ["new", "game", "x"], ["new", "app", "x", "0.1.0", "y"]]
+    noi_says(t, a, wrong, 2, "noi new app NAME")
+  noi_says(t, a, ["new", "app", "../x"], 1, "only letters, digits, - and _")
+  noi_says(t, a, ["run"], 0, "Hello!\n")
 
   # Nothing but a library at a safe address gets through, because its name becomes a file.
   let bad = project(t, "bad")
-  for line in ["use ../x 1.0.0 from github.com/a/b/../x.na sha256 " + library, "use x 1.0.0 from example.com/a/b/x.na sha256 " + library, "use x 1.0.0 from github.com/a/b/y.na sha256 " + library, "use x 1.0.0 from github.com/a/b/x.exe sha256 " + library, "use x 1.0 from github.com/a/b/x.na sha256 " + library, "use x 1.0.0 from github.com/a/b/x.na sha256 abc", "something else"]
+  for line in ["use ../x 1.0.0 from github.com/a/b/../x.na sha256 " + library, "use x 1.0.0 from example.com/a/b/x.na sha256 " + library, "use x 1.0.0 from github.com/a/b/y.na sha256 " + library, "use x 1.0.0 from github.com/a/b/x.exe sha256 " + library, "use x 1.0 from github.com/a/b/x.na sha256 " + library, "use x 1.0.0 from github.com/a/b/x.na sha256 abc", "something else", "kind boat"]
     write_file(bad + "/noi.txt", new + line + "\n")
-    noi_says(t, bad, ["get"], 1, "noi.txt:7: ")
+    noi_says(t, bad, ["get"], 1, "noi.txt:8: ")
   write_file(bad + "/noi.txt", "use x 1.0.0\n")
   noi_says(t, bad, ["get"], 1, "noi.txt:1: the first line has to name a Noira")
 
@@ -57,12 +61,20 @@ fn main()
   noi_says(t, a, ["add", "sha256", "0.0.5"], 0, "added sha256 0.0.5")
   same(t, "noi.txt after the short name", read_file(a + "/noi.txt"), new + added + "\n")
   noi_says(t, a, ["add", "sha256", "0.0.0"], 1, "with the tag v0.0.0")
-  noi_says(t, a, ["add", "no_such_library"], 1, "the list of libraries has no no_such_library")
+  noi_says(t, a, ["add", "no_such_library"], 1, "there is no lib `no_such_library` on the list. You can also give its file")
+  noi_says(t, a, ["add", "sha265"], 1, "Did you mean `sha256`?")
+  noi_says(t, a, ["add", "nocie"], 1, "Did you mean `noice`?")
+  noi_says(t, a, ["add", "noice"], 1, "noice can't be added yet. https://github.com/kynthesis/Noice")
+  noi_says(t, a, ["add", "github.com/someone/games/noira.na"], 1, "one of our own tools")
+  noi_says(t, a, ["buidl"], 2, "there is no command `buidl`. Did you mean `build`?")
+  noi_says(t, a, ["dance"], 2, "`noi help` lists them.")
+  noi_says(t, a, ["get", "it"], 2, "`noi get` doesn't work with these words")
   write_file(a + "/main.na", "noira 1\nuse sha256\nfn main()\n  print(sha256(\"abc\"))\n")
   noi_says(t, a, ["build", "main.na", "--out", "main.exe"], 0, "main.exe")
   let said = a + "/hash.txt"
   exit_code(start(a + "/main.exe", [], a, said))
   same(t, "program with a library", read_file(said), hash + "\n")
+  noi_says(t, a, ["build"], 0, "Building the app (Noira 0.1.0, sha256 0.0.5)\n")
   noi_says(t, a, ["build", "nothing.na"], 2, "nothing.na")
 
   # Someone else's copy of the project gets the same files.
@@ -89,14 +101,39 @@ fn main()
   # Another project can have another Noira. Versions before 0.1.0 were only for Windows.
   let old = project(t, "old")
   if exists("/bin/sh")
-    noi_says(t, old, ["new", "0.0.103"], 1, "there is no Noira 0.0.103 for ")
+    noi_says(t, old, ["new", "app", ".", "0.0.103"], 1, "there is no Noira 0.0.103 for ")
   else
-    noi_says(t, old, ["new", "0.0.103"], 0, "noi.txt: Noira 0.0.103")
+    noi_says(t, old, ["new", "app", ".", "0.0.103"], 0, "made noi.txt with Noira 0.0.103")
     write_file(old + "/main.na", "noira 1\nfn main()\n  print(\"old\")\n")
     noi_says(t, old, ["check", "main.na"], 0, "main.na: ok")
     noi_says(t, a, ["check", "main.na"], 0, "main.na: ok")
-  let newest = project(t, "newest")
-  noi_says(t, newest, ["new"], 0, "noi.txt: Noira ")
+
+  # A first day: two commands, in a folder that isn't there yet.
+  let day = project(t, "day")
+  noi_says(t, day, ["new", "app", "notes"], 0, "made notes/noi.txt with Noira ")
+  let notes = day + "/notes"
+  same(t, "files of a new app", text(exists(notes + "/AGENTS.md")) + read_file(notes + "/.gitignore"), "truebuild/\n")
+  noi_says(t, notes, ["check"], 0, "ok")
+  noi_says(t, notes, ["run"], 0, "Hello!\n")
+  # The app gets the words and Noi ends with its exit code.
+  write_file(notes + "/main.na", "noira 1\nfn main()\n  print(join(args(), \"+\"))\n  exit(7)\n")
+  noi_says(t, notes, ["run", "a b", "--c"], 7, "a b+--c\n")
+  noi_says(t, notes, ["run", "main.na", "d"], 7, "d\n")
+  write_file(notes + "/main.na", "noira 1\nfn main()\n  print(1)\n")
+  noi_says(t, notes, ["run"], 1, "main.na:3:")
+  noi_says(t, notes, ["run", "nothing.na"], 2, "nothing.na")
+  # Another Noira leaves the libraries and everything else alone.
+  let before = read_file(notes + "/noi.txt")
+  write_file(notes + "/noi.txt", "# mine\n" + before + "\n# more\n" + added + "\n")
+  noi_says(t, notes, ["add", "noira", "0.1.0"], 0, "the project now uses Noira 0.1.0")
+  same(t, "noi.txt with another Noira", read_file(notes + "/noi.txt"), "# mine\n" + new + "\n# more\n" + added + "\n")
+  # What is there already stays.
+  let mine = project(t, "mine")
+  write_file(mine + "/main.noi", "noira 1\nfn main()\n  print(\"mine\")\n")
+  write_file(mine + "/AGENTS.md", "mine")
+  noi_says(t, mine, ["new", "app", ".", "0.1.0"], 0, "made noi.txt")
+  same(t, "files that were there", text(exists(mine + "/main.na")) + read_file(mine + "/AGENTS.md"), "falsemine")
+  noi_says(t, mine, ["run"], 0, "mine\n")
 
   print(text(t.count - t.failed) + " of " + text(t.count) + " passed")
   if t.failed > 0

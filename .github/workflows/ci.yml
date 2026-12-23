@@ -32,9 +32,12 @@ jobs:
       - name: Check the list of libraries
         run: |
           awk '/^#/ || !NF { next }
-            { n = split($2, part, "/") }
-            NF != 2 || part[1] != "github.com" || n < 4 || part[n] != $1 ".na" || seen[$1]++ { print "wrong line: " $0; bad = 1 }
-            END { exit bad }' packages.txt
+            { n = split($3, part, "/"); ours = $3 ~ "^github.com/kynthesis/" }
+            NF != 3 || part[1] != "github.com" || seen[$1]++ { bad = 1 }
+            $2 == "lib" && (n < 4 || part[n] != $1 ".na") { bad = 1 }
+            $2 != "lib" && !(ours && ($2 == "tool" || $2 == "soon")) { bad = 1 }
+            $1 ~ /^(noi|noice|noir|noira|noirengine)$/ && !ours { bad = 1 }
+            bad { print "wrong line: " $0; exit 1 }' packages.txt
           # Noi has its own copy, because Noira only finds libraries in the same folder.
           cmp source/sha256.na libraries/sha256.na
       - name: Get Noira

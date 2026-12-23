@@ -6,19 +6,24 @@ An open-source, AI-first package and environment manager for games, made for [No
 
 Noi is written in Noira.
 
-**Status:** early development. Noi can get the Noira version that a project needs and libraries for Noira programs. It can't get outside libraries such as SDL3 yet, and games can't use libraries yet because Noira has no `use` in games. The commands and the project file will change.
+**Status:** early development. Noi makes and runs apps in Noira, with the exact Noira version and the libraries that each one needs. It can't make games for [NoirEngine](https://github.com/kynthesis/NoirEngine) yet or get outside libraries such as SDL3. The commands and the project file can still change.
 
 ## What it looks like
 
 ```
-noi new
-noi add sha256
-noi build main.na
+noi new app notes
+cd notes
+noi run
 ```
 
-`noi new` writes a file `noi.txt` that names the newest Noira. `noi add` gets a library and adds it to that file. `noi build` starts the project's own Noira, so you don't have to install Noira or switch between versions.
+`noi new app notes` makes a folder `notes` with a small app, and gets the newest Noira. `noi run` builds the app and starts it:
 
-Now `main.na` can use the library:
+```
+Running the app (Noira 0.1.24)
+Hello!
+```
+
+To use a library, add it with `noi add sha256` and write its name into `main.na`:
 
 ```
 noira 1
@@ -28,7 +33,7 @@ fn main()
   print(sha256("abc"))
 ```
 
-When someone else copies the project, `noi build main.na` reads `noi.txt` and gets the same Noira and the same libraries for them first.
+The project's file `noi.txt` names the exact version of Noira and of each library. When someone else copies the project, `noi run` gets the same ones for them first. There is nothing to install or activate for each project.
 
 ## Install
 
@@ -46,12 +51,19 @@ Noi downloads with `curl`, which Windows and macOS already have. It looks for it
 
 | Command | What it does |
 |---|---|
-| `noi new [VERSION]` | Starts a project in this folder, with the newest Noira or the one you name |
-| `noi add LIBRARY [VERSION]` | Gets a library, the newest version or the one you name. Adding it again changes its version |
+| `noi new app NAME [VERSION]` | Makes an app in a new folder, with the newest Noira or the one you name. `noi new app .` uses the folder you're in |
+| `noi add NAME [VERSION]` | Adds a library, the newest version or the one you name. Adding it again changes its version |
+| `noi add noira [VERSION]` | Changes the project's Noira |
 | `noi get` | Gets everything in `noi.txt` that isn't here yet |
-| `noi check`, `run`, `build`, `components` | Does the same as `noi get`, then starts the project's Noira with these words |
+| `noi run [FILE] [WORDS]` | Builds the app and starts it. It gets the words, and Noi ends with its exit code |
+| `noi check [FILE]` | Looks for mistakes |
+| `noi build [FILE]` | Builds the app into `build/`. It takes the options of `noira build`, such as `--for linux` |
 
-Run them in the folder that has `noi.txt`. To remove a library, delete its line in `noi.txt` and its file.
+Run them in the folder that has `noi.txt`. Without a file they take `main.na`. To remove a library, delete its line in `noi.txt` and its file.
+
+Noi never asks a question, so scripts and AI agents can use every command. It exits with 1 when something is wrong and 2 when it doesn't know the words. If you mistype a command or a library, it suggests the closest name and stops. `noi new` also writes an `AGENTS.md`, which tells an AI agent how to work on the project.
+
+`noi` calls [Noira](https://github.com/kynthesis/Noira)'s compiler `noira`, so you don't need that command yourself.
 
 ## The project file
 
@@ -59,10 +71,11 @@ Run them in the folder that has `noi.txt`. To remove a library, delete its line 
 noira 0.1.24
   windows 0c4a935241c2b60ca4a776f8c4affdada2a4e30b36f92d6e581e6a84d329c878
   linux c65cdebb3ea9be47ebaf680762c7e8d3d137a335e06f08fa555523ee038e836d
+kind app
 use sha256 0.0.5 from github.com/kynthesis/Noi/libraries/sha256.na sha256 0e5650df33c674cb04fe211353d49188a62cba2bff73e59e51623e18e7d610e0
 ```
 
-Every version is exact, and nothing updates by itself. The long numbers are SHA-256 fingerprints. `noi new` writes one for each system that has this Noira. If a download has another fingerprint, Noi says so and doesn't use it.
+Every version is exact, and nothing updates by itself. The long numbers are SHA-256 fingerprints. Noi writes one for each system that has this Noira. If a download has another fingerprint, Noi says so and doesn't use it.
 
 A fingerprint shows that a file is still the one you added. It doesn't show that the code is harmless, so look at a library before you use it.
 
@@ -70,7 +83,7 @@ The libraries are ordinary files next to `noi.txt`, because that is where Noira 
 
 ## Libraries
 
-[packages.txt](https://github.com/kynthesis/Noi/blob/main/packages.txt) lists the libraries that `noi add` knows by name. There is one so far:
+[packages.txt](https://github.com/kynthesis/Noi/blob/main/packages.txt) lists every name that `noi add` knows, so each name means one thing. There is one library so far:
 
 | Name | What it does |
 |---|---|
@@ -88,13 +101,13 @@ noi add github.com/someone/games/physics.na
 
 A library is one `.na` file in a public GitHub repository. Its name starts with a small letter and has only small letters, digits and `_`. Give each version a tag such as `v1.2.0`, and don't move a tag later, because Noi then refuses the changed file.
 
-To put it on the list, open a pull request that adds one line to `packages.txt`, with the library's name and its address:
+To put it on the list, open a pull request that adds one line to `packages.txt`, with the library's name, the word `lib` and its address:
 
 ```
-physics github.com/someone/games/physics.na
+physics lib github.com/someone/games/physics.na
 ```
 
-The name has to be the file's name without `.na`, and the first to ask for a name gets it. We refuse names that look almost like one on the list, because people could get the wrong library by mistake.
+The name has to be the file's name without `.na`, and the first to ask for a name gets it. The names of our own tools, such as `noira` and `noice`, are taken. We refuse names that look almost like one on the list, because people could get the wrong library by mistake.
 
 The project file always keeps the full address, so a later change to the list doesn't affect projects that already have the library.
 
@@ -111,8 +124,9 @@ Then run `all.exe` with the full path of `noi.exe` and of a new folder. The test
 ## What's next
 
 1. A download, so that nobody has to build Noi first.
-2. Libraries in games, once Noira has `use` there.
-3. Outside libraries such as SDL3, with the right file for each system.
+2. `noi new game` for NoirEngine and `noi new lib` for libraries.
+3. Libraries in games, once Noira has `use` there.
+4. Outside libraries such as SDL3, with the right file for each system.
 
 ## Sponsor
 
