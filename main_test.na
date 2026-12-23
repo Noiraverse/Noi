@@ -1,0 +1,14 @@
+noira 2
+# Tests parts of Noi that need no internet. Those that do are in `tests/all.na`.
+use main
+
+fn test_needed_noira()
+  expect(needed("# Needs Noira 0.1.76 or newer.", "0.1.76") == "")
+  expect(needed("# Needs Noira 0.1.76 or newer.", "0.2.0") == "")
+  expect(needed("# Needs Noira for this.", "0.1.36") == "")
+  expect(begins(needed("# Needs Noira 0.1.76 or newer.", "0.1.53"), "a 1.0.0 needs Noira 0.1.76 or newer, and this project has 0.1.53. `noi add noira`"))
+
+fn needed(line: text, version: text) -> text
+  check_needed_noira(Project(version=version), Library(name="a", version="1.0.0"), "noira 2\n" + line + "\n") else problem
+    return problem.message
+  return ""

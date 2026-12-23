@@ -684,6 +684,9 @@ fn add(asked: text, asked_version: text) or mistake
     let new = try noira_lines(asked_version)
     try change_tools(project, new)
     print("the project now uses N" + slice(new[0], 1, length(new[0])))
+    # That one has `noira fix` too.
+    if can_test(words_of(new[0])[1])
+      print("if `noi check` finds mistakes now, `noi fix` can put most of them right")
     return
   if asked == "noirengine"
     if project.kind != "game"
@@ -735,6 +738,7 @@ fn add(asked: text, asked_version: text) or mistake
   for i in 0..length(new_ones)
     try check_new(project, new_ones[i])
     try check_first_line(project, new_ones[i], all_contents[i][0])
+    try check_needed_noira(project, new_ones[i], all_contents[i][0])
   let gone: [int] = []
   let old_files: [text] = []
   for outside in outsides
@@ -795,6 +799,13 @@ fn check_first_line(project: Project, library: Library, source: text) or mistake
   let theirs = lines_of(source)[0]
   if ours == "noira 2" and theirs == "noira 1"
     fail library.name + " " + library.version + " begins with `noira 1`, and " + main + " with `noira 2`. That doesn't work together, so this needs a version of " + library.name + " that begins with `noira 2`."
+
+# A library can say which Noira it needs, in a line such as `# Needs Noira 0.1.76 or newer.`
+fn check_needed_noira(project: Project, library: Library, source: text) or mistake
+  for line in lines_of(source)
+    let words = words_of(line)
+    if begins(line, "# Needs Noira ") and is_version(word_at(words, 3)) and is_newer(words[3], project.version)
+      fail library.name + " " + library.version + " needs Noira " + words[3] + " or newer, and this project has " + project.version + ". `noi add noira` gets the newest one. Or add an older version of " + library.name + "."
 
 # Adds a line before the empty text after the last line end.
 fn add_line(project: Project, line: text)

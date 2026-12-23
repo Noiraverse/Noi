@@ -44,7 +44,7 @@ jobs:
           chmod +x build/noira.exe
       - run: build/noira.exe build main.na --out build/noi.exe
       - run: build/noira.exe build tests/all.na --out build/all.exe
-      - run: build/noira.exe test libraries_test.na
+      - run: build/noira.exe test libraries_test.na && build/noira.exe test main_test.na
       # Every system makes the same bytes, so a release can be compared with this.
       - run: build/noira.exe build main.na --out build/release.exe --for ${{ matrix.system }}
       - run: cmp build/noi.exe build/release.exe && openssl dgst -sha256 -r build/release.exe

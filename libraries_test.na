@@ -9,6 +9,22 @@ fn test_sha256()
   expect(sha256.of("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
   expect(sha256.of("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
 
+# Around the ends of the blocks of 64 bytes. The hashes are from Python's hashlib.
+fn test_sha256_blocks()
+  expect(sha256.of(some_bytes(55)) == "1deace58c745f3ecadde68a5923f494c3703fa73f0306483ccb898a5826e8d70")
+  expect(sha256.of(some_bytes(56)) == "06dbe23685750e4d3881ded95047abaf93fa8f9c5d3501dc57c717a72ff1398e")
+  expect(sha256.of(some_bytes(63)) == "47fb38b12335c9298d09280515c0666489a189d1554bb0ac1a0740806ce9d8b6")
+  expect(sha256.of(some_bytes(64)) == "dfa798724b1a8014994f363e5da7474ed26ce3757fb29e07aa47ad5a9352d37b")
+  expect(sha256.of(some_bytes(65)) == "dd2eab5a5507d7717c63ce953d9ac61752c21e664425ad1227054722a0d97f69")
+  expect(sha256.of(some_bytes(119)) == "c6e0f435df5d7d265baacca31e0602c00aa22fa6d3819aed664649294c743756")
+  expect(sha256.of(some_bytes(128)) == "3a9c1e22e20578eebe442238f431befd688bd56698eb7c77d95d3f97d8f58207")
+
+fn some_bytes(count: int) -> text
+  let out: [int] = []
+  for i in 0..count
+    push(out, (i * 7 + 3) % 251)
+  return from_bytes(out)
+
 fn test_bench()
   let b = bench.of(["a", "b", "c"], 3)
   let order = ""

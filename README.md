@@ -98,7 +98,7 @@ Noi never asks a question, so scripts and AI agents can use every command. It ex
 noira 0.1.76
   windows 043839339c83543171c1fb5e48b95afb533eb3dfabbfe9838eb1eeb20f0a7270
 kind app
-use sha256 0.0.18 from github.com/Noiraverse/Noi/libraries/sha256.na sha256 5d4300623eb27677feb263709f4b93407937524d91dc002eb4cc27822f0e7687
+use sha256 0.0.19 from github.com/Noiraverse/Noi/libraries/sha256.na sha256 323518f39f81a3002743a7408b48c5097a87be264d18a26f287fd61ddc07ca48
 ```
 
 Every version is exact, and nothing updates by itself. The long numbers are SHA-256 fingerprints. Noi writes one for each system that has this Noira. If a download has another fingerprint, Noi says so and doesn't use it.
@@ -145,6 +145,12 @@ library SDL3 3.4.22
 ```
 
 `noi add` copies these lines into each project that needs them, and `noi run` and `noi build` put the files next to the program. This only works on Windows so far. A text such as a license needs a name that begins with the library's.
+
+If your library needs a newer Noira than some projects have, say so in a line of its own at the top of the file. `noi add` then stops in a project with an older one and says what to do:
+
+```
+# Needs Noira 0.1.76 or newer.
+```
 
 To put it on the list, open a pull request that adds one line to `packages.txt`, with the library's name, the word `lib` and its address:
 
